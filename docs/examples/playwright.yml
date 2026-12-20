@@ -61,7 +61,7 @@ jobs:
           merge-multiple: true
       - name: Check Playwright reports
         id: shards
-        uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+        uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
         with:
           folder: all-blob-reports
           total: '4'

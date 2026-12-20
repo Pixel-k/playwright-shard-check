@@ -27,6 +27,7 @@ Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [s
 
 - [Report format and limits](FORMAT.md) and [safe operation](../SECURITY.md)
 - [Downloads and verification](PRERELEASE.md) and [changelog](../CHANGELOG.md)
+- [rc.17 trials on 12 additional GitHub projects](evidence/ADOPTION-17.md)
 - [Hosted and local validation](VALIDATION.md) and [rc.16 trials on 11 GitHub projects](evidence/ADOPTION-16.md)
 - [What to recheck after upgrading Playwright or GitHub Actions](evidence/INTEGRATION-REVIEW.md)
 - [Contributing](../CONTRIBUTING.md) and [reporting a problem](https://github.com/Pixel-k/playwright-shard-check/issues/new?template=validation.md)

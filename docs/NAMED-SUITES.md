@@ -27,7 +27,7 @@ python playwright-shard-check.pyz reports --suite-plan suite-plan.json --json
 In the composite Action, omit `total` and supply the plan path. Stage the ZIPs in `reports/` and the independently generated `suite-plan.json` outside that folder.
 
 ~~~yaml
-- uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+- uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
   id: suites
   with:
     folder: reports
@@ -90,7 +90,7 @@ python playwright-shard-check.pyz reports --suite-plan east.json --suite-plan we
 ~~~
 
 ~~~yaml
-- uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+- uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
   with:
     folder: reports
     suite-plan: |
@@ -100,7 +100,7 @@ python playwright-shard-check.pyz reports --suite-plan east.json --suite-plan we
 
 Discovery records files and IDs. It also records project names when every selected project with files has a name, including dependencies. Unnamed projects omit the entire `projects` map. For consistent checks, all fragments must supply the same optional maps. Give projects names in the Playwright config if only some fragments include `projects`. See the [OpenMetadata dependency example](evidence/OPENMETADATA.md).
 
-**Monorepos.** Run each discovery command in its producer's working directory. Use an absolute path to the CLI and a different, pre-created output directory per job. Collect those plans outside the report folder. Include dependency projects even when they use the same setup file. For instance, [MicroCloud Cluster Manager](https://github.com/canonical/microcloud-cluster-manager/blob/0c0dd5b3f3dd0f86ed278040193e9ef87c3e26b4/.github/workflows/pr.yaml#L257-L309) runs from `ui/`. Let Playwright discover generated titles and parameterized cases. Parsing test names directly from the source can miss them. For a custom filtering reporter, [export the reporter](INVENTORY.md#1-list-the-tests-independently) and set `SHARDCHECK_SUITE=east.zip` and `SHARDCHECK_INVENTORY=east.json` during listing.
+**Monorepos.** Run each discovery command in its producer's working directory. Use an absolute path to the CLI and a different, pre-created output directory per job. Collect those plans outside the report folder. Include dependency projects even when they use the same setup file. For instance, [MicroCloud Cluster Manager](https://github.com/canonical/microcloud-cluster-manager/blob/0c0dd5b3f3dd0f86ed278040193e9ef87c3e26b4/.github/workflows/pr.yaml#L257-L309) runs from `ui/`. Pass any nondefault configuration after `--`, for example `-- --config=playwright.nightly.config.ts --project=chromium`. Let Playwright discover generated titles and parameterized cases. Parsing test names directly from the source can miss them. For a custom filtering reporter, [export the reporter](INVENTORY.md#1-list-the-tests-independently) and set `SHARDCHECK_SUITE=east.zip` and `SHARDCHECK_INVENTORY=east.json` during listing.
 
 ## Scope and limits
 

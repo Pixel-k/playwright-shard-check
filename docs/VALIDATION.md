@@ -4,9 +4,13 @@ For current hosted results, see [Windows and Linux runs](https://github.com/Pixe
 
 ## rc.17 · Windows and Linux
 
+[Tag build 50584428179](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584428179) passed all 14 jobs on [28af783](https://github.com/Pixel-k/playwright-shard-check/commit/28af783e8318589dda63f8b552194b715254e361) on attempt 1. [Windows x64](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584428179/job/156084788062) and [Ubuntu x64](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584428179/job/156084788009) consumed blobs 17348599949 and 17348099563 plus inventory bundle 17349166576. They verified 57 distinct upstream specs and separate named jobs from one file. All four [downloads](PRERELEASE.md) matched artifact 17348976485 and both independent builds. The extracted Action and standalone CLI passed on both systems after publication.
+
+[Separate Windows and Linux consumers](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584504897) installed the Action by tag and full commit without checking out the checker. They accepted independent plans and detected the wrong project, an omitted test and a renamed duplicate. See [12 additional workflow trials](evidence/ADOPTION-17.md) for the limits of the evidence.
+
 - The [project matrix trial](evidence/CROSS-MATRIX-17.md) used original reports from six groups, with 36 controlled substitutions per interface and operating system.
 - In [four named workflow layouts](evidence/ADOPTION-16.md#named-jobs), we recreated the file selectors and projects with temporary tests. Generated file and project sets matched all 13 upstream reports. We excluded the synthetic IDs from this comparison. The [upstream pilot](../.github/workflows/pilot.yml) separately checks actual Playwright IDs with independent discovery.
-- [Three attempts of one GitHub run](RERUNS.md#verification) tested replacement uploads and stale fallback. The same helper also ran against LibreSign reports and Nextcloud job histories.
+- [Three attempts of a GitHub run with rc.16](RERUNS.md#verification) tested replacement uploads and stale fallback. The same helper also ran against LibreSign reports and Nextcloud job histories.
 
 ## rc.16 · Hosted and local checks
 

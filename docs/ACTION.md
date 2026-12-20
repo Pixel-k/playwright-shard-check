@@ -9,14 +9,14 @@ Use a fresh, flat folder of ZIPs from one test matrix. Set `total` from the plan
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+  uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
   with:
     folder: all-blob-reports
     total: '4'
     warn-only: 'true'
 ~~~
 
-Here is what to expect with that step and the [complete example workflow](examples/playwright.yml). [See the four hosted trials](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581664872). The HTML label describes the report set. A complete set can contain failed tests.
+Here is what to expect with that step and the [complete example workflow](examples/playwright.yml). [See the four rc.16 merge outcomes](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581664872). The HTML label describes the report set. A complete set can contain failed tests.
 
 | Reports received | `complete` | `issue-count` | HTML if the merge succeeds |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Here is what to expect with that step and the [complete example workflow](exampl
 | Shards 1, 1, 3, 4 | `false` | 2 | Partial |
 | Empty directory | `false` | 4 | Merge skipped |
 
-Try the third case on a disposable copy. Replace shard 2 with a copy of shard 1 under the original second filename. Look for **Missing shard 2. Duplicate shard 1.** in the job summary. [Hosted Windows and Linux example](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581461724).
+Try the third case on a disposable copy. Replace shard 2 with a copy of shard 1 under the original second filename. Look for **Missing shard 2. Duplicate shard 1.** in the job summary. [Hosted rc.17 Windows and Linux example](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584504897).
 
 ## Start from the complete workflow
 
@@ -60,7 +60,7 @@ The summary also shows inventory counts and missing suite counts. One diagnostic
 Use these optional inputs if your planner already emits an array such as `[1,2,3]` or if jobs share a run, config and width but select different Playwright projects. The example expects a `plan` job with a `slots` output. Include it in `needs`. Stage only the Web matrix in `web-reports/`.
 
 ~~~yaml
-- uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+- uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
   with:
     folder: web-reports
     total: ${{ needs.plan.outputs.slots }}

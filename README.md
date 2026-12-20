@@ -13,7 +13,7 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
+  uses: Pixel-k/playwright-shard-check@28af783e8318589dda63f8b552194b715254e361 # v0.1.0-rc.17
   with:
     folder: all-blob-reports
     total: '4'
@@ -22,7 +22,7 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 
 **Start with a warning.** An incomplete set emits a warning and sets `steps.shards.outputs.complete` to `'false'`. The [example workflow](docs/examples/playwright.yml) labels diagnostic HTML as partial and skips empty merges. To block the merge, remove `warn-only`. Invalid inputs still fail. Keep the original test jobs required.
 
-[Action inputs and outputs](docs/ACTION.md) · [Guides and troubleshooting](docs/README.md) · [Hosted Windows and Linux checks](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581461724)
+[Action inputs and outputs](docs/ACTION.md) · [Guides and troubleshooting](docs/README.md) · [Hosted Windows and Linux checks](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50584504897)
 
 ## Try it locally
 
@@ -34,7 +34,7 @@ python playwright-shard-check.pyz --demo
 
 Check your own files with `python playwright-shard-check.pyz reports --total 4`. From a source checkout, substitute `src/shardcheck.py` for the archive. Report checks use only the Python standard library. Optional [discovery](docs/INVENTORY.md#one-command-discovery) runs your installed Playwright in a trusted checkout.
 
-[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.17) · [Validation results](docs/VALIDATION.md)
+[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.17) · [Validation results](docs/VALIDATION.md) · [12 real workflow trials](docs/evidence/ADOPTION-17.md)
 
 ## What can slip through?
 

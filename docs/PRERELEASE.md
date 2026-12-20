@@ -6,13 +6,13 @@ These are the [rc.17 downloads](https://github.com/Pixel-k/playwright-shard-chec
 
 ## Verify the downloads
 
-Download only the file you need. Compare its full SHA-256 digest to the matching entry in the [release checksums](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/SHA256SUMS). The source ZIP is the versioned distribution. GitHub's automatic source archives have different hashes.
+Download only the file you need. Compare its full SHA-256 digest to the matching entry in the [release checksums](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/SHA256SUMS) or this table. The source ZIP is the versioned distribution. GitHub's automatic source archives have different hashes.
 
-| Download | Filename |
-| --- | --- |
-| [CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check.pyz) | `playwright-shard-check.pyz` |
-| [Source and offline demo](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check-0.1.0-rc.17.zip) | `playwright-shard-check-0.1.0-rc.17.zip` |
-| [Local Action](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check-action-0.1.0-rc.17.zip) | `playwright-shard-check-action-0.1.0-rc.17.zip` |
+| Download | Filename | SHA-256 |
+| --- | --- | --- |
+| [CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check.pyz) | `playwright-shard-check.pyz` | `8731e0b9bea5ef6b4d2112bb0b0bec94e0a7ef60f93227334129b53aa77c64e5` |
+| [Source and offline demo](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check-0.1.0-rc.17.zip) | `playwright-shard-check-0.1.0-rc.17.zip` | `808cc9a0b3e7f3ec158e962baecae024b0600666ed8c1626930ca0bfe57f54e1` |
+| [Local Action](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check-action-0.1.0-rc.17.zip) | `playwright-shard-check-action-0.1.0-rc.17.zip` | `389fe10700201a2ca58b49171acf567f7531859097471b34f82dff93bb4f5ed9` |
 
 ### One file
 
@@ -42,7 +42,7 @@ A matching hash checks the bytes against the reference you chose. Use a trusted 
 
 ## Upgrade from rc.16
 
-- **Hosted Action** — Replace the `uses` line with the [rc.17 reference](ACTION.md#add-the-check-to-an-existing-workflow). Existing inputs and outputs still work. Add [project filters](ACTION.md#dynamic-matrices-and-project-names) when multiple matrices share a run and config.
+- **Hosted Action** — Replace the `uses` line with the [rc.17 commit pin](ACTION.md#add-the-check-to-an-existing-workflow). Existing inputs and outputs still work. Add [project filters](ACTION.md#dynamic-matrices-and-project-names) when multiple matrices share a run and config.
 - **Local Action** — Extract to a fresh directory. Review and replace the entire Action directory including its license and `src/`.
 - **CLI** — Run `python playwright-shard-check.pyz --version` and expect `shardcheck 0.1.0-rc.17`. Try [one-command discovery](INVENTORY.md#one-command-discovery) in a trusted project.
 - **Reporter** — If you use a custom reporter chain, export the new reporter to a fresh path and replace the previous copy. Regenerate all [named plans](NAMED-SUITES.md#generate-a-plan-from-discovery) together so they agree on optional fields.
