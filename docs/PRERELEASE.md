@@ -2,32 +2,43 @@
 
 Check the shard numbers inside Playwright blob reports before merging. Start in warning mode to keep partial HTML reports available. The checker needs Python 3.10+. The GitHub Action also uses Bash.
 
-| Download | Use |
-| --- | --- |
-| `playwright-shard-check-action-0.1.0-rc.15.zip` | Extract into `.github/actions` and follow the [Action guide](ACTION.md). |
-| `playwright-shard-check.pyz` | Run the standalone CLI with Python. |
-| `playwright-shard-check-0.1.0-rc.15.zip` | Browse the source, open `docs/demo.html` or reproduce the real merge with `scripts/demo_native.py`. |
+These are the [published rc.15 downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.15). A build from the current default branch may differ. To use the hosted Action, follow the [installation guide](ACTION.md). You do not need to download any files for that option.
 
 ## Verify the downloads
 
-Place all three downloads and `SHA256SUMS` together. Compare against the checksums from a trusted build. Hashes alone cannot authenticate a download.
+Download only the file you need. Compare its full SHA-256 digest to the matching entry in the [release checksums](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/SHA256SUMS) or this table. The source ZIP below is the versioned distribution. GitHub's automatic source archives have different hashes.
 
-Linux or Git Bash
+| Download | Filename | SHA-256 |
+| --- | --- | --- |
+| [CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check.pyz) | `playwright-shard-check.pyz` | `d91e8e23d0749d967f25f8be7b8894312f12e45f5bebf4bf13c745fd255bc904` |
+| [Source and offline demo](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check-0.1.0-rc.15.zip) | `playwright-shard-check-0.1.0-rc.15.zip` | `f9a2b0c1cdf6bcb2da0d98aad3112382623bc6d01a25786fbce34c0116fe1a11` |
+| [Local Action](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check-action-0.1.0-rc.15.zip) | `playwright-shard-check-action-0.1.0-rc.15.zip` | `682707a59410b9f6b5cbbf9b7998c3876a82f1eaf3ed87177afe6ffea2d9d331` |
+
+### One file
+
+For the CLI, run the appropriate command below in the download directory. For a ZIP, substitute its filename. **Stop if the digest differs.** Letter case does not matter.
 
 ~~~sh
-sha256sum --check SHA256SUMS
+sha256sum playwright-shard-check.pyz
 ~~~
-
-Windows PowerShell
 
 ~~~powershell
-foreach ($line in Get-Content -LiteralPath ./SHA256SUMS) {
+(Get-FileHash -LiteralPath ./playwright-shard-check.pyz -Algorithm SHA256).Hash
+~~~
+
+### All three files
+
+Save `SHA256SUMS` alongside the three files and run `sha256sum --check SHA256SUMS` on Linux or Git Bash. In PowerShell, use the following check.
+
+~~~powershell
+foreach ($line in Get-Content -LiteralPath ./SHA256SUMS -ErrorAction Stop) {
     $expected, $file = $line -split '  ', 2
-    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
-        throw "Checksum mismatch for $file"
-    }
+    $actual = Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop
+    if ($actual.Hash -ne $expected) { throw "Checksum mismatch for $file" }
 }
 ~~~
+
+A matching hash checks the bytes against the reference you chose. Use a trusted source for that reference. When redistributing the rc.15 CLI, include its [MIT license](../LICENSE). Starting with the rc.16 source, the Python archive also contains the license.
 
 ## Try the checker
 

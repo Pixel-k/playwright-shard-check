@@ -1,6 +1,8 @@
 """Test the exact archive interface used by release downloads."""
 
 import hashlib
+import posixpath
+import re
 import subprocess
 import sys
 import tempfile
@@ -66,8 +68,24 @@ class ReleaseTests(unittest.TestCase):
                 return expected
 
             first = package(build, root / "initial")
+            with ZipFile(root / "initial" / cli) as archive:
+                self.assertEqual(
+                    archive.read("LICENSE").decode(),
+                    (build.parent / "LICENSE").read_text(encoding="utf-8"),
+                )
             with ZipFile(root / "initial" / source) as archive:
                 self.assertIsNone(archive.testzip())
+                # Links must still work offline after a fresh source extraction.
+                paths = set(archive.namelist())
+                for doc in sorted(paths):
+                    if not doc.endswith(".md"):
+                        continue
+                    for target in re.findall(r"\]\(([^)]+)\)", archive.read(doc).decode()):
+                        path = target.partition("#")[0]
+                        if not path or "://" in path:
+                            continue
+                        linked = posixpath.normpath(posixpath.join(posixpath.dirname(doc), path))
+                        self.assertIn(linked, paths, f"Missing download target {doc} -> {target}")
                 for name in (
                     "action.yml",
                     ".github/workflows/check.yml",
@@ -76,6 +94,7 @@ class ReleaseTests(unittest.TestCase):
                     "src/action.py",
                     "scripts/demo_native.py",
                     "docs/CLI.md",
+                    "docs/README.md",
                     "README.md",
                 ):
                     self.assertIn("playwright-shard-check/" + name, archive.namelist())

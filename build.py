@@ -38,6 +38,7 @@ def build(output):
     if output.suffix != ".pyz":
         raise ValueError("output must end with .pyz")
     files = [("__main__.py", b"from shardcheck import main\nraise SystemExit(main())\n")]
+    files.append(("LICENSE", (ROOT / "LICENSE").read_bytes()))
     files.extend((name, (ROOT / "src" / name).read_bytes()) for name in RUNTIME)
     return _archive(output, files)
 

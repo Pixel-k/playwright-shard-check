@@ -74,16 +74,17 @@ Each ZIP must declare exactly its planned IDs. Each must have a completed attemp
 
 ### Generate a plan from discovery
 
-Use the same revision, Playwright version, configuration, project selection, dependencies and filters as the producer. Run [`test --list`](https://playwright.dev/docs/test-cli) separately before execution. Do this in a trusted producer environment because discovery loads test code. Record the intended selection before any retry narrows it.
+Use the same revision, Playwright version, configuration, project selection, dependencies and filters as the producer. Run [`test --list`](https://playwright.dev/docs/test-cli) separately before execution. Do this in a trusted producer environment because discovery loads test code. Record the intended selection before any retry narrows it. Use [`--forbid-only` during discovery and execution](INVENTORY.md#1-list-the-tests-independently) to reject accidental focus.
 
-Export the bundled reporter once. Set `SHARDCHECK_SUITE` to the exact final ZIP name and `SHARDCHECK_INVENTORY` to a new file outside the merge directory. The reporter writes a complete one-job plan. Without `SHARDCHECK_SUITE` it continues to write the ordinary numbered inventory. Use a fresh directory on each run. An existing destination fails the command.
+Export the bundled reporter once. Set `SHARDCHECK_SUITE` to the exact final ZIP name and `SHARDCHECK_INVENTORY` to a new file outside the merge directory. The reporter writes a complete one-job plan. Use [the discovery checklist](INVENTORY.md#1-list-the-tests-independently) for custom filtering reporters. Resolve [duplicate test IDs](INVENTORY.md#3-interpret-a-mismatch) before assembling plans. Without `SHARDCHECK_SUITE` it continues to write the ordinary numbered inventory. Use a fresh directory on each run. An existing destination fails the command.
 
-~~~sh
+~~~bash
+set -e
 python playwright-shard-check.pyz --export-reporter inventory.cjs
 SHARDCHECK_SUITE=east.zip SHARDCHECK_INVENTORY=east.zip.json \
-  npx playwright test add-listeners.spec.ts --grep 'EE-00[45]' --list --reporter=./inventory.cjs
+  npx --no-install playwright test --forbid-only add-listeners.spec.ts --grep 'EE-00[45]' --list --reporter=./inventory.cjs
 SHARDCHECK_SUITE=west.zip SHARDCHECK_INVENTORY=west.zip.json \
-  npx playwright test add-listeners.spec.ts --grep 'EE-00[67]' --list --reporter=./inventory.cjs
+  npx --no-install playwright test --forbid-only add-listeners.spec.ts --grep 'EE-00[67]' --list --reporter=./inventory.cjs
 ~~~
 
 These Bash commands use two selections from [Playwright's EventEmitter suite](https://github.com/microsoft/playwright/blob/cf55fb55de0fd7bfab5d663892a4676229857f9e/tests/library/events/add-listeners.spec.ts). In PowerShell, set `$env:SHARDCHECK_SUITE = 'east.zip'` and `$env:SHARDCHECK_INVENTORY = 'east.zip.json'` before the respective command. Clear both with `Remove-Item Env:SHARDCHECK_SUITE, Env:SHARDCHECK_INVENTORY` afterwards.

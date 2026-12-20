@@ -14,11 +14,15 @@ python playwright-shard-check.pyz --export-reporter inventory.cjs
 
 Use the same checkout, Playwright version, working directory, configuration, projects, dependency settings, grep, file selection and repeat count as the producers. Omit `--shard`. Generate the plan in a trusted test environment before running the shards. [Playwright discovery](https://playwright.dev/docs/test-cli) loads project code even in list mode. The checker itself only reads data.
 
+**Check for focused tests.** In our Playwright 1.66.1 trial, `--list` included a case that execution omitted because another case used `test.only`. The inventory flagged one missing ID. Pass [`--forbid-only`](https://playwright.dev/docs/test-cli) during both discovery and execution in CI, or enable `forbidOnly` in your config. To select a deliberate subset, use matching project, file and grep filters on both commands.
+
+**Preserve selection logic.** A command-line `--reporter` replaces configured reporters. If a `preprocess` reporter filters tests, include it during discovery too. For example, use `--reporter=./filter.cjs,./inventory.cjs` and verify the selected IDs. Carry the same selection logic into execution.
+
 In Bash, create a new file in a clean checkout.
 
 ~~~bash
 set -e
-SHARDCHECK_INVENTORY=plan.json npx --no-install playwright test --list --reporter=./inventory.cjs
+SHARDCHECK_INVENTORY=plan.json npx --no-install playwright test --forbid-only --list --reporter=./inventory.cjs
 ~~~
 
 In PowerShell, clear the variable after discovery.
@@ -26,7 +30,7 @@ In PowerShell, clear the variable after discovery.
 ~~~powershell
 $env:SHARDCHECK_INVENTORY = 'plan.json'
 try {
-    npx --no-install playwright test --list --reporter=./inventory.cjs
+    npx --no-install playwright test --forbid-only --list --reporter=./inventory.cjs
     if ($LASTEXITCODE -ne 0) { throw 'Discovery failed' }
 } finally {
     Remove-Item Env:SHARDCHECK_INVENTORY
@@ -47,6 +51,8 @@ For source use `python src/shardcheck.py` instead. Add `--json` for machine outp
 
 ## 3. Interpret a mismatch
 
+If discovery reports **duplicate test IDs**, rename ambiguous tests or projects and rerun discovery and the producers. With two tests titled `case` and `case (repeat:1)`, Playwright's `--repeat-each=2` can assign four cases only three distinct IDs. An omitted execution can then go undetected even with `--unique-tests`. The reporter built from rc.16 source rejects that selection before writing a plan. With rc.15, check the plan for duplicates before relying on it. Retries of the same case during execution remain valid.
+
 | Observation | Likely explanations |
 | --- | --- |
 | Missing IDs only | A job filtered its tests, setup failed, fail-fast stopped execution or events were lost |
@@ -59,7 +65,7 @@ Exit 0 means the ID sets match and the selected structural checks passed. Exit 1
 Look up an example ID against the discovery checkout. Run locally because lookup prints the relative source location and test title. Unset `SHARDCHECK_INVENTORY` first. Use the producer checkout for an unexpected ID.
 
 ~~~bash
-SHARDCHECK_FIND_ID='paste-an-id-here' npx --no-install playwright test --list --reporter=./inventory.cjs
+SHARDCHECK_FIND_ID='paste-an-id-here' npx --no-install playwright test --forbid-only --list --reporter=./inventory.cjs
 ~~~
 
 ## When each test should belong to one shard

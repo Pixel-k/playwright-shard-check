@@ -29,7 +29,7 @@ Use a fresh copy of the report ZIPs if an earlier merge left extracted files beh
 [Element Call and JupyterLab](evidence/ELEMENT-JUPYTERLAB.md) both record the same config and GitHub run for multiple families. Download each family into its own directory before flattening. Run discovery with the same project selection as its producers, omitting the shard argument. Use a distinct, fresh output path per family.
 
 ~~~sh
-SHARDCHECK_INVENTORY=chromium.json npx --no-install playwright test --list --project=chromium --reporter=./inventory.cjs
+SHARDCHECK_INVENTORY=chromium.json npx --no-install playwright test --forbid-only --list --project=chromium --reporter=./inventory.cjs
 python playwright-shard-check.pyz chromium-reports --total 2 --inventory chromium.json
 ~~~
 
@@ -94,7 +94,7 @@ export default defineConfig({
 Pass `run-id: ${{ env.SHARDCHECK_RUN }}` to the Action. In Bash use the command below to reject an empty environment variable before checking.
 
 ```sh
-python src/shardcheck.py reports --total 4 --run-id "${SHARDCHECK_RUN:?missing run key}"
+python playwright-shard-check.pyz reports --total 4 --run-id "${SHARDCHECK_RUN:?missing run key}"
 ```
 
 An empty `run-id` disables custom key pinning. Strict mode still compares recognized [GitHub run URLs](FORMAT.md#github-run-identity). Use the workflow-level expression above and verify the value is set. The ID is public metadata. Never put credentials in it. This check compares strings and cannot prevent forged reports.
@@ -132,8 +132,9 @@ The Action defaults to blocking. In warning mode, issues produce a warning and `
 | Duplicate and missing together | A copied ZIP, overlapping attempts, or a shard index reused in the matrix |
 | Missing shard metadata | An unsharded setup job or project sent to the same folder |
 | Missing onEnd | Incomplete reporter stream. Recreate the report before retrying the merge |
+| Missing test IDs | Compare the intended selection with the producing jobs, including focused tests, failed dependencies and fail-fast. [Look up one ID](INVENTORY.md#3-interpret-a-mismatch) locally. |
 | Missing onTestEnd | The report ended with an open attempt. Inspect the cited start line and the original producer job before rerunning it |
-| No matching onTestBegin | A step or result refers to an inactive attempt. Check the producer version and whether the stream was edited |
+| No matching onTestBegin | A step, result or attachment refers to an inactive attempt. Check the producer version and whether the stream was edited |
 | Mismatched run | Compare producer metadata and the selected run, attempt and suite |
 | Nested directory | Check artifact flattening and use a new folder before each native merge |
 

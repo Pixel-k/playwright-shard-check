@@ -23,10 +23,15 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
       - run: python scripts/verify_logs.py
-      - run: python build.py && python dist/playwright-shard-check.pyz --demo
-      - run: mkdir empty
-      - id: partial
-        uses: ./
+      - name: Install the same CLI and Action bundle as a consumer
+        run: |
+          python build.py --release dist
+          python dist/playwright-shard-check.pyz --demo
+          python -m zipfile -e dist/playwright-shard-check-action-*.zip installed
+          mkdir empty
+      - name: Check an incomplete set with the packaged Action
+        id: partial
+        uses: ./installed/playwright-shard-check
         with:
           folder: empty
           total: '2'

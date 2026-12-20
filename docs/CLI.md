@@ -2,23 +2,39 @@
 
 ## Try it
 
-Python 3.10+ with the standard library. No pip install, Node dependency or GitHub token for the checker. On Ubuntu, substitute `python3` if `python` is unavailable. Download the CLI and verify its [checksum](PRERELEASE.md) before using it, or build it locally.
+Use Python 3.10 or later. On Ubuntu substitute `python3` for `python`. The checker uses the standard library and needs no GitHub token.
 
-```sh
-python build.py
-python dist/playwright-shard-check.pyz --demo
-```
+1. [Download the standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check.pyz) and [check its SHA-256 digest](PRERELEASE.md#verify-the-downloads).
+2. Run these commands in the directory containing the download.
 
-The demo runs checks on synthetic reports and exits 0 when all cases behave as expected. A missing test ending passes header inspection and fails strict inspection. From a source checkout, `python src/shardcheck.py` accepts the same options.
+~~~sh
+python playwright-shard-check.pyz --version
+python playwright-shard-check.pyz --demo
+~~~
+
+The offline demo intentionally produces a duplicate, a missing shard and a missing test ending. It exits 0 when the checks detect the expected problems.
+
+From a source checkout use `python src/shardcheck.py` with the same flags. To build your own standalone archive, run `python build.py` and use `python dist/playwright-shard-check.pyz`.
 
 ## Check a real run
 
 Download a single suite's blob artifacts into a fresh, flat directory. Supply the count from the producer jobs independently of the files that arrived. Run before Playwright extracts its own files. In Bash, the following stops if the check fails. If producers use different test roots, [configure the native merge](INTEGRATION.md#different-test-roots-on-windows-and-linux).
 
 ```sh
-python dist/playwright-shard-check.pyz reports --total 4 --strict &&
+python playwright-shard-check.pyz reports --total 4 --strict &&
   npx --no-install playwright merge-reports --reporter=html reports
 ```
+
+In Windows PowerShell, check each program's exit code explicitly. This example propagates both checker and merge failures from a script.
+
+~~~powershell
+python playwright-shard-check.pyz reports --total 4 --strict
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx --no-install playwright merge-reports --reporter=html reports
+exit $LASTEXITCODE
+~~~
+
+## Choose a check
 
 | Mode | What a pass establishes |
 | --- | --- |
@@ -37,11 +53,14 @@ A failed or empty test job can write a complete report. Keep the producer jobs r
 
 All four shards passed in a [real Playwright run](evidence/INVENTORY-LINUX.md), but one had excluded a test. The merge showed 56 passes. The independent inventory caught the missing 57th test.
 
-In a clean checkout with `inventory.cjs` and the Python archive available, run discovery once without sharding. Use the same selectors as the producers.
+In a trusted checkout, generate the [test plan](INVENTORY.md) independently, using the same selectors as the producers. Run discovery without sharding. Export the reporter only once. Existing files are never overwritten.
 
 ```bash
-SHARDCHECK_INVENTORY=plan.json npx --no-install playwright test --list --reporter=./inventory.cjs &&
-  python playwright-shard-check.pyz reports --total 4 --inventory plan.json
+set -e
+python playwright-shard-check.pyz --export-reporter inventory.cjs
+SHARDCHECK_INVENTORY=plan.json npx --no-install playwright test --forbid-only --list --reporter=./inventory.cjs
+# Run the planned shards and collect their ZIPs in reports/ before this step.
+python playwright-shard-check.pyz reports --total 4 --inventory plan.json
 ```
 
 The example assumes the matching ZIPs are already in `reports`. See [setup, PowerShell, CI, and ID lookup](INVENTORY.md) to extract the bundled reporter and check a fresh run. Skipped or failed outcomes count as reported. Keep producer jobs required.
@@ -72,9 +91,9 @@ Save the existing report and the blob ZIP after each job. Give each artifact a d
 ## CLI contract
 
 ```sh
-python src/shardcheck.py reports --total 4 --json
-python src/shardcheck.py reports --workflow .github/workflows/tests.yml
-python src/shardcheck.py --help
+python playwright-shard-check.pyz reports --total 4 --json
+python playwright-shard-check.pyz reports --workflow .github/workflows/tests.yml
+python playwright-shard-check.pyz --help
 ```
 
 | Exit | Meaning |
@@ -83,6 +102,6 @@ python src/shardcheck.py --help
 | 1 | Report issues. Review diagnostics before merging. |
 | 2 | Invalid arguments, unavailable folder or unsupported workflow input. |
 
-`--json` writes one object on exits 0 and 1, for example `{"expected": 4, "issues": ["missing shard 2"]}`. Exit 2 writes diagnostics to stderr. Issue wording may change. A single invalid ZIP can produce several diagnostics, including a missing slot.
+`--json` writes one object on exits 0 and 1, for example `{"expected": 4, "issues": ["missing shard 2"]}`. Exit 2 writes diagnostics to stderr. Check the exit code before parsing stdout. In named mode, `expected` counts planned ZIPs. In numbered mode it counts numbered slots, excluding any required setup companions. Issue wording may change. A single invalid ZIP can produce several diagnostics, including a missing slot.
 
 Run `--version` or `--help` separately from a check. Place `--` immediately before a directory whose name starts with a dash. Conflicting repeated values for a single option exit 2. Repeat `--unsharded` for distinct required ZIPs. Use exactly one of `--total` (1–1024), `--suite-plan` or `--workflow`. The latter is a text shortcut for one pair of adjacent, equally indented literal arrays such as `shardIndex: [1, 2]` and `shardTotal: [2]`. `shard` also works in place of `shardIndex`. The shortcut rejects ordinary sibling `include` and `exclude` entries. It does not parse YAML or resolve expressions, conditions or overrides. Use the effective job count for production gates.

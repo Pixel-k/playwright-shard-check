@@ -19,6 +19,7 @@ docs/INTEGRATION.md
 docs/INVENTORY.md
 docs/NAMED-SUITES.md
 docs/PRERELEASE.md
+docs/README.md
 docs/VALIDATION.md
 docs/demo.html
 docs/demo.svg
@@ -46,6 +47,7 @@ docs/evidence/ELLA.md
 docs/evidence/FIELD-NOTES.md
 docs/evidence/GUTENBERG.md
 docs/evidence/HOME-ASSISTANT-COOLIFY.md
+docs/evidence/INTEGRATION-REVIEW.md
 docs/evidence/INVENTORY-EDGES.md
 docs/evidence/INVENTORY-LINUX.md
 docs/evidence/INVENTORY-WINDOWS.md
