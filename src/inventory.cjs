@@ -42,6 +42,10 @@ module.exports = class InventoryReporter {
       console.error('Inventory requires successful unsharded discovery of at least one test.');
       return { status: 'failed' };
     }
+    if (new Set(this.tests).size !== this.tests.length) {
+      console.error('Discovery produced duplicate test IDs. Check test titles, project names and repeat settings.');
+      return { status: 'failed' };
+    }
     const path = process.env.SHARDCHECK_INVENTORY;
     if (this.lookup !== undefined) {
       const writing = path !== undefined || this.job !== undefined;

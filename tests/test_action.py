@@ -11,12 +11,36 @@ from tests.test_shardcheck import blob
 
 
 class ActionTests(unittest.TestCase):
+    def test_bad_total_is_an_input_error_without_echoing_the_raw_value(self):
+        result = self.invoke(SHARD_TOTAL="private##[warning]value", SHARD_WARN="true")
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(self.output.exists())
+        self.assertIn("::error::", result.stdout)
+        self.assertNotIn("private", result.stderr)
+        for text in (self.summary.read_text(), result.stdout):
+            self.assertIn("total", text)
+            self.assertIn("1024", text)
+            self.assertNotIn("private", text)
+
     def test_large_missing_sets_have_bounded_action_annotations(self):
         result = self.invoke(SHARD_TOTAL="1024", SHARD_WARN="true")
         annotation = result.stdout.splitlines()[-1]
         self.assertIn("1016 more", annotation)
         self.assertLess(len(annotation), 240)
         self.assertIn("issue-count=1024", self.output.read_text())
+
+    def test_out_of_range_plan_and_bad_warning_name_use_action_input_names(self):
+        for overrides, key in (
+            ({"SHARD_TOTAL": "1025"}, "total"),
+            ({"SHARD_WARN": "off"}, "warn-only"),
+        ):
+            with self.subTest(key=key):
+                result = self.invoke(**overrides)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(key, result.stdout)
+                self.assertIn(key, self.summary.read_text())
+                self.assertFalse(self.output.exists())
+                self.summary.unlink()
 
     def test_summary_names_the_checks_that_actually_ran(self):
         for extra, mode in (
@@ -64,6 +88,9 @@ class ActionTests(unittest.TestCase):
         self.assertIn("missing named suite", result.stdout)
         self.assertEqual(self.output.read_text().splitlines(), ["complete=false", "issue-count=1"])
         self.assertIn("named", self.summary.read_text())
+        for text in (self.summary.read_text(), result.stdout.splitlines()[-1]):
+            self.assertIn("Missing named suites (1)", text)
+            self.assertNotIn("one.zip", text)
         self.assertEqual(self.invoke(**args).returncode, 1)
         self.assertEqual(self.invoke(SHARD_SUITE_PLAN=str(plan), SHARD_WARN="true").returncode, 2)
         self.assertEqual(self.invoke(SHARD_TOTAL="", SHARD_WARN="true").returncode, 2)
@@ -103,7 +130,11 @@ class ActionTests(unittest.TestCase):
         blob(self.root, "one.zip", 1, 1, events)
         blob(self.root, "setup.zip", None, None, events)
         options = dict(SHARD_TOTAL="1", SHARD_UNSHARDED="setup.zip\nother.zip\n")
-        self.assertIn("missing unsharded", self.invoke(**options).stdout)
+        result = self.invoke(**options)
+        self.assertIn("missing unsharded", result.stdout)
+        for text in (self.summary.read_text(), result.stdout.splitlines()[-1]):
+            self.assertIn("Missing unsharded reports (1)", text)
+            self.assertNotIn("other.zip", text)
         blob(self.root, "other.zip", None, None, events)
         self.assertEqual(self.invoke(**options).returncode, 0)
         self.assertIn("2 unsharded", self.summary.read_text())
@@ -119,12 +150,15 @@ class ActionTests(unittest.TestCase):
         end = {"method": "onEnd", "params": {"result": {"status": "passed"}}}
         blob(self.root, "one.zip", 1, 1, [config, {"method": "onBegin"}, end])
         plan = self.root / "test plan.json"
-        plan.write_text('{"version":1,"tests":["missing"]}')
+        plan.write_text('{"version":1,"tests":["private-one","private-two"]}')
         r = self.invoke(SHARD_TOTAL="1", SHARD_INVENTORY=str(plan))
         self.assertEqual(r.returncode, 1)
         self.assertIn("missing test", r.stdout)
         self.assertIn("filters", self.summary.read_text())
-        self.assertNotIn("'missing'", self.summary.read_text())
+        for text in (self.summary.read_text(), r.stdout.splitlines()[-1]):
+            self.assertIn("Missing test IDs (2)", text)
+            self.assertNotIn("private-", text)
+        self.assertIn("issue-count=1", self.output.read_text())
         self.assertIn("complete=false", self.output.read_text())
         plan.write_text("{}")
         r = self.invoke(SHARD_TOTAL="1", SHARD_INVENTORY=str(plan), SHARD_WARN="true")

@@ -3,14 +3,19 @@
 import os
 import re
 import sys
+from contextlib import suppress
 
 from shardcheck import check_plan, guidance
 
 
-def flag(name):
+class InputError(ValueError):
+    """A fixed Action input message safe to include in the job summary."""
+
+
+def flag(name, label):
     value = os.environ[name].strip().lower()
     if value not in ("true", "false"):
-        raise ValueError(f"{name} must be true or false")
+        raise InputError(f"Set {label} to true or false.")
     return value == "true"
 
 
@@ -20,7 +25,7 @@ def append(name, text):
 
 
 def diagnostic(issues):
-    """Only fixed guidance and numeric slots may enter Markdown and annotations."""
+    """Only fixed guidance, counts and numeric slots may enter Markdown and annotations."""
     details = []
     for kind in ("missing", "duplicate"):
         slots = []
@@ -33,6 +38,21 @@ def diagnostic(issues):
                 names += f" and {len(slots) - 8} more"
             noun = "shard" if len(slots) == 1 else "shards"
             details.append(f"{kind.capitalize()} {noun} {names}.")
+    for prefix, label in (
+        ("missing named suite ", "Missing named suites"),
+        ("unexpected suite ", "Unexpected suites"),
+        ("missing unsharded report ", "Missing unsharded reports"),
+    ):
+        count = sum(issue.startswith(prefix) for issue in issues)
+        if count:
+            details.append(f"{label} ({count}).")
+    for issue in issues:
+        header = issue.partition(":")[0]
+        if re.fullmatch(
+            r"(missing test IDs|unexpected test IDs|test IDs on multiple shards) \([0-9]{1,10}\)",
+            header,
+        ):
+            details.append(header[0].upper() + header[1:] + ".")
     return " ".join([*details, guidance(issues)])
 
 
@@ -40,21 +60,27 @@ def run():
     folder = os.environ["SHARD_FOLDER"]
     raw_total = os.environ["SHARD_TOTAL"]
     suite_plan = os.environ.get("SHARD_SUITE_PLAN") or None
-    if not raw_total and not suite_plan:
-        raise ValueError("supply total or suite-plan")
+    if bool(raw_total) == bool(suite_plan):
+        raise InputError("Supply exactly one of total or suite-plan.")
+    try:
+        total = int(raw_total) if raw_total else None
+        if total is not None and not 1 <= total <= 1024:
+            raise ValueError
+    except ValueError as exc:
+        raise InputError("Set total to an integer from 1 to 1024.") from exc
     run_id = os.environ["SHARD_RUN"] or None
     github_run = os.environ.get("SHARD_GITHUB_RUN") or None
     expect_config = os.environ.get("SHARD_EXPECT_CONFIG") or None
-    warn = flag("SHARD_WARN")
+    warn = flag("SHARD_WARN", "warn-only")
     if not folder.strip():
-        raise ValueError("supply a report directory")
+        raise InputError("Set folder to the directory containing the downloaded reports.")
     inventory = os.environ.get("SHARD_INVENTORY") or None
-    unique = flag("SHARD_UNIQUE_TESTS")
-    strict = flag("SHARD_STRICT")
+    unique = flag("SHARD_UNIQUE_TESTS", "unique-tests")
+    strict = flag("SHARD_STRICT", "strict")
     unsharded = [line for line in os.environ.get("SHARD_UNSHARDED", "").splitlines() if line]
     total, issues = check_plan(
         folder,
-        int(raw_total) if raw_total else None,
+        total,
         suite_plan=suite_plan,
         strict=strict,
         expected_run=run_id,
@@ -116,4 +142,15 @@ if __name__ == "__main__":
             ascii(str(error)).replace("##[", "# ["),
             file=sys.stderr,
         )
+        hint = (
+            str(error)
+            if isinstance(error, InputError)
+            else "Check the Action inputs, download path and file permissions in the step log."
+        )
+        print(f"::error::Playwright Shard Check could not run. {hint}")
+        # Preserve the original error if the runner's summary file is unavailable.
+        with suppress(KeyError, OSError):
+            append(
+                "GITHUB_STEP_SUMMARY", f"### Playwright shard check\n\n**Unable to run**. {hint}"
+            )
         sys.exit(2)

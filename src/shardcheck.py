@@ -6,7 +6,7 @@ import re
 import sys
 from collections import defaultdict
 
-VERSION = "0.1.0-rc.15"
+VERSION = "0.1.0-rc.16"
 
 
 def matrix(text):

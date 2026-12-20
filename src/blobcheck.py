@@ -265,7 +265,7 @@ def _check_config(config, index, total, expected_run, number):
 
 # Setup can emit output and errors before the suite begins.
 _AUXILIARY = {"onError", "onStdIO"}
-_ATTEMPTS = {"onTestBegin", "onTestEnd", "onStepBegin", "onStepEnd"}
+_ATTEMPTS = {"onTestBegin", "onTestEnd", "onStepBegin", "onStepEnd", "onAttach"}
 
 
 def _project_ids(params, number, files, projects):
@@ -369,7 +369,7 @@ class _Results:
         test = params.get("test") if method == "onTestEnd" else params
         test_id = test.get("testId") if isinstance(test, dict) else None
         result = params.get("result")
-        if method in ("onStepBegin", "onStepEnd"):
+        if method in ("onStepBegin", "onStepEnd", "onAttach"):
             key = params.get("resultId")
         else:
             key = result.get("id") if isinstance(result, dict) else None
@@ -468,8 +468,6 @@ def _check_events(stream, index, total, expected_run, completed, version, expect
                 del params
                 continue
             if expected != "onConfigure" and method in _AUXILIARY:
-                continue
-            if expected == "onEnd" and method == "onAttach":
                 continue
             raise ValueError(f"line {number}: unexpected event while waiting for {expected}")
         if method == "onConfigure":

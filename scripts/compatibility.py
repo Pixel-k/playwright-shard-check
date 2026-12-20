@@ -71,6 +71,28 @@ def verify_incomplete_retry(reports, target):
     print("incomplete retry", issues)
 
 
+def verify_ambiguous_discovery(discovery, pw, root, env):
+    """A literal repeat suffix can collide with a generated repeat ID."""
+    (root / "collision.spec.js").write_text(
+        "const { test } = require(" + json.dumps(str(pw)) + ");\n"
+        "test('case', () => {});\n"
+        "test('case (repeat:1)', () => {});\n",
+        encoding="utf-8",
+    )
+    for job in ({}, {"SHARDCHECK_SUITE": "east.zip"}):
+        target = root / "ambiguous.json"
+        result = subprocess.run(
+            [*discovery, "collision.spec.js", "--repeat-each=2"],
+            cwd=root,
+            env={**env, **job, "SHARDCHECK_INVENTORY": str(target)},
+            capture_output=True,
+            timeout=60,
+        )
+        if result.returncode != 1 or target.exists() or b"duplicate test IDs" not in result.stderr:
+            raise RuntimeError(f"ambiguous discovery was not rejected: {result.stderr!r}")
+    print("rejected duplicate discovery IDs in numbered and named plans")
+
+
 def probe(pw, root):
     env = {
         k: v
@@ -81,7 +103,10 @@ def probe(pw, root):
     version = subprocess.check_output([*cli, "--version"], text=True).strip()
     (root / "probe.spec.js").write_text(
         "const { test, expect } = require(" + json.dumps(str(pw)) + ");\n"
-        "test('flaky', async ({}, info) => expect(info.retry).toBe(1));\n"
+        "test('flaky', async ({}, info) => {\n"
+        "  await info.attach('attempt', {body:String(info.retry), contentType:'text/plain'});\n"
+        "  expect(info.retry).toBe(1);\n"
+        "});\n"
         "test('failure', async () => expect(1).toBe(2));\n",
         encoding="utf-8",
     )
@@ -182,6 +207,7 @@ def probe(pw, root):
         print("merge", merged.returncode, stats)
         if stats["flaky"] != 1 or stats["unexpected"] != int(case == "complete"):
             raise RuntimeError("native merge behavior changed, revisit the compatibility notes")
+    verify_ambiguous_discovery(discovery, pw, root, env)
 
 
 if __name__ == "__main__":

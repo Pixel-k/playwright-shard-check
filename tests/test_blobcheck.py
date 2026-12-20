@@ -317,6 +317,39 @@ class BlobTests(unittest.TestCase):
                     self.report(HEADER, CONFIG, project_with("a", "b"), BEGIN, *rows, END), 2, True
                 )
 
+    def test_attachments_must_belong_to_an_active_attempt(self):
+        before = (HEADER, CONFIG, project_with("t"), BEGIN)
+        start = {"method": "onTestBegin", "params": {"testId": "t", "result": {"id": "r"}}}
+        finish = {
+            "method": "onTestEnd",
+            "params": {"test": {"testId": "t"}, "result": {"id": "r", "status": "passed"}},
+        }
+
+        def attach(test_id, result_id):
+            return {
+                "method": "onAttach",
+                "params": {
+                    "testId": test_id,
+                    "resultId": result_id,
+                    "attachments": [
+                        {"name": "note", "contentType": "text/plain", "base64": "YQ=="}
+                    ],
+                },
+            }
+
+        valid = attach("t", "r")
+        path = self.report(*before, start, valid, finish, END)
+        self.assertEqual(read_slot(path, 2, True), 1)
+        for events in (
+            (start, attach("wrong", "r"), finish),
+            (start, attach("t", "wrong"), finish),
+            (start, finish, valid),
+        ):
+            path = self.report(*before, *events, END)
+            self.assertEqual(read_slot(path, 2), 1)
+            with self.assertRaisesRegex(ValueError, "onAttach without matching onTestBegin"):
+                read_slot(path, 2, True)
+
     def test_missing_test_end_identifies_start_without_disclosing_its_id(self):
         start = {
             "method": "onTestBegin",
