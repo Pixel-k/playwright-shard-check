@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>28 passes, 14 distinct tests · Playwright Shard Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ee;color:#12262d;font:17px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:960px;margin:auto;padding:36px 28px 28px}
+header,.tools,.bar,.outcome{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #a7b4af;padding-bottom:17px;font-weight:700}
+small,.cap,code,.tiles,pre,button{font:14px/1.5 Consolas,"Liberation Mono",monospace}
+small{color:#425e61}.cap{text-transform:uppercase;letter-spacing:1.3px;font-weight:bold}
+h1{font:normal clamp(39px,5.6vw,64px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:32px 0 13px}
+p{margin:0;max-width:760px}button{cursor:pointer;border:1px solid #80928e;border-radius:6px;background:transparent;color:inherit;padding:9px 16px;font-weight:bold}
+button:hover{background:#e2e8e2}button[aria-pressed=true]{color:white;background:#12363a;border-color:#12363a}
+button:focus-visible{outline:3px solid #127c9c;outline-offset:3px}.tools{margin:29px 0 12px}.choices{display:flex;gap:6px}
+#view{background:#101e27;color:#f8fcfa;border-radius:12px;padding:23px 28px}
+.bar{gap:8px}.bar small,.bar .cap{color:#adc3ca}.bar b{font-weight:600}
+.bar em{font-style:normal;color:#68e4b7}
+hr{border:none;border-top:1px solid #394b55;margin:18px 0}
+.lane{display:grid;grid-template-columns:125px 1fr;align-items:center;margin:14px 0;gap:12px}
+.lane small{color:#adc3ca;display:block}.tiles{display:grid;grid-template-columns:repeat(14,1fr);gap:6px}
+.tiles span{padding:10px 0;text-align:center;font-weight:bold;border-radius:4px;color:#80efc7;background:#1c473f}
+.copy #right span{background:#512e2b;color:#ffac8f}
+.note{font-size:15px;color:#bcd0d8;min-height:1.5em}.outcome{align-items:start;gap:8px}
+#verdict{color:#68e4b7;font-weight:bold}.copy #verdict{color:#ffa081}
+pre{white-space:pre-wrap;margin:0;color:#e5edf0}.why{margin:20px 0 26px;font-size:17px}
+details{border-top:1px solid #a7b4af;padding:16px 0}summary{cursor:pointer;font-weight:600}
+details code{display:block;padding:12px 0;overflow-wrap:anywhere}details p{font-size:15px}
+@media(max-width:690px){main{padding:20px 16px}header{gap:2px}#view{padding:18px 14px}
+.tools{gap:8px;margin-top:20px}.lane{grid-template-columns:1fr;gap:5px}.lane small{display:inline;margin-left:10px}
+.tiles{grid-template-columns:repeat(7,1fr);gap:4px}.tiles span{padding:4px 0}button{padding:8px 11px}
+pre{font-size:13px}.bar span{display:block}.bar{align-items:start;flex-direction:column}.outcome{flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Playwright Shard Check</span><small>Recorded example · Playwright 1.66.1</small></header>
+<h1>Can 28 passes hide 14 missing tests?</h1>
+<p>Two jobs each run 14 tests. Switch between the original reports and a download where a renamed copy of the first ZIP replaced the second.</p>
+<div class="tools"><span class="cap">Downloaded reports</span>
+<div class="choices" role="group" aria-label="Report selection"><button aria-pressed="false" id="intact">Intact pair</button><button id="copy" aria-pressed="true">Renamed copy</button></div></div>
+<noscript>Both merges succeeded. The renamed copy repeated shard 1 and lost all 14 tests from shard 2. Enable JavaScript to switch cases.</noscript>
+<section id="view" class="copy" aria-live="polite" aria-atomic="true">
+<div class="bar"><span class="cap">Native merge</span><b><em>28 passed</em> &nbsp; 0 failed &nbsp; · &nbsp; Exit 0</b></div>
+<hr>
+<div class="lane"><div><code>1.zip</code><small>Shard 1 of 2</small></div><div class="tiles" id="left" aria-hidden="true"></div></div>
+<div class="lane"><div><code>2.zip</code><small id="slot"></small></div><div class="tiles" id="right" aria-hidden="true"></div></div>
+<div class="note" id="note"></div>
+<hr>
+<div class="outcome"><div><div class="cap">Shard check</div><div id="verdict"></div></div><pre id="log"></pre></div>
+</section>
+<p class="why" id="explain"></p>
+<details><summary>Reproduce both cases</summary>
+<p>In the source checkout, run the offline CLI with Python 3.10 or later.</p>
+<code>python src/shardcheck.py --demo</code>
+<p>For the original experiment, install @playwright/test 1.66.1 locally and run the native script. It requires Node and no browser downloads.</p>
+<code>python scripts/demo_native.py</code>
+<p>This page illustrates the measured counts. Numbers stand in for the original test IDs. The basic checker reads embedded shard numbers. Individual missing tests require an independent inventory.</p></details>
+</main>
+<script>
+const el = id => document.getElementById(id);
+function tiles(id, first) {
+  const cells = Array.from({length:14}, (_,i) => {
+    const cell = document.createElement('span');
+    cell.textContent = String(first+i).padStart(2,'0');
+    return cell;
+  });
+  el(id).replaceChildren(...cells);
+}
+function display(copy) {
+  el('intact').setAttribute('aria-pressed', String(!copy));
+  el('copy').setAttribute('aria-pressed', String(copy));
+  el('view').classList.toggle('copy',copy);
+  el('slot').textContent = copy ? 'Shard 1 of 2' : 'Shard 2 of 2';
+  tiles('right',copy ? 1 : 15);
+  el('note').textContent = copy ? '14 distinct test IDs. Tests 01–14 appear twice. Tests 15–28 are missing.' : '28 distinct test IDs. Each test appears once.';
+  el('verdict').textContent = copy ? 'Incomplete · Exit 1' : 'Complete · Exit 0';
+  el('log').textContent = copy ? "duplicate shard 1: ['1.zip', '2.zip']\nmissing shard 2" : 'OK: all 2 shard numbers present once';
+  el('explain').textContent = copy ? 'Counting ZIPs or passes misses the problem. The metadata inside 2.zip still says shard 1. Check before publishing the merged report.' : 'The ZIPs cover both planned shards. A complete set can still contain failures, so keep the original test jobs required.';
+}
+tiles('left',1);
+el('intact').onclick = () => display(false);
+el('copy').onclick = () => display(true);
+display(true);
+</script>
+</body>
+</html>

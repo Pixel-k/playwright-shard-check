@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+node_modules/
+dist/
+blob-report/
+test-results/
+playwright-report/
+reports/
+*.zip
+*.pyz
+*.jsonl
+.env

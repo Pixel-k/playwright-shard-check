@@ -1,0 +1,72 @@
+name: Playwright Shard Check
+description: Catch missing or duplicate Playwright blob reports before merge. Check test IDs with an optional plan.
+branding:
+  icon: check-square
+  color: green
+inputs:
+  folder:
+    description: Fresh directory containing the Playwright blob ZIPs for one merge
+    required: true
+  total:
+    description: Expected shard count from the producer jobs. Supply exactly one of total or suite-plan.
+    default: ''
+  suite-plan:
+    description: JSON plan for unsharded ZIPs with files and optional projects and test IDs. Implies strict. Omit total.
+    default: ''
+  strict:
+    description: Validate the report event stream
+    default: 'false'
+  unsharded:
+    description: Required unsharded ZIP filenames, one per line. Implies strict. Inventory covers numbered shards only.
+    default: ''
+  inventory:
+    description: Optional path to the unsharded inventory.cjs manifest, implies strict
+    default: ''
+  unique-tests:
+    description: Require each expected test ID on just one shard. Requires inventory. Disable for shared setup.
+    default: 'false'
+  github-run:
+    description: Require this numeric GitHub workflow run ID in every report's buildHref. Implies strict.
+    default: ''
+  expect-config:
+    description: Require this configFile on numbered reports or named suites. Implies strict.
+    default: ''
+  run-id:
+    description: Expected nonempty config.metadata.shardcheckRun value, implies strict
+    default: ''
+  warn-only:
+    description: Warn on report issues and set complete to false. Invalid inputs still fail.
+    default: 'false'
+outputs:
+  complete:
+    description: Whether every planned report passed the selected checks, independent of test success
+    value: ${{ steps.verify.outputs.complete }}
+  issue-count:
+    description: Total diagnostics including missing shards
+    value: ${{ steps.verify.outputs.issue-count }}
+runs:
+  using: composite
+  steps:
+    - name: Verify Playwright blob reports
+      id: verify
+      shell: bash
+      env:
+        SHARD_FOLDER: ${{ inputs.folder }}
+        SHARD_TOTAL: ${{ inputs.total }}
+        SHARD_SUITE_PLAN: ${{ inputs.suite-plan }}
+        SHARD_STRICT: ${{ inputs.strict }}
+        SHARD_UNSHARDED: ${{ inputs.unsharded }}
+        SHARD_INVENTORY: ${{ inputs.inventory }}
+        SHARD_UNIQUE_TESTS: ${{ inputs.unique-tests }}
+        SHARD_RUN: ${{ inputs.run-id }}
+        SHARD_GITHUB_RUN: ${{ inputs.github-run }}
+        SHARD_EXPECT_CONFIG: ${{ inputs.expect-config }}
+        SHARD_WARN: ${{ inputs.warn-only }}
+      run: |
+        for runner in python python3; do
+          if "$runner" -E -S -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+            exec "$runner" -E -S "$GITHUB_ACTION_PATH/src/action.py"
+          fi
+        done
+        echo "::error::Playwright Shard Check needs Python 3.10 or newer. Add actions/setup-python before this step."
+        exit 1

@@ -1,0 +1,180 @@
+name: Upstream artifact pilot
+on: [workflow_dispatch, workflow_call]
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+env:
+  SHARDCHECK_RUN: ${{ github.run_id }}-${{ github.run_attempt }}-smoke
+jobs:
+  producer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: microsoft/playwright
+          ref: cf55fb55de0fd7bfab5d663892a4676229857f9e
+          path: upstream
+          sparse-checkout: /tests/library/events/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --no-save --ignore-scripts --no-audit @playwright/test@1.66.1
+      - name: Run the upstream EventEmitter suite
+        env:
+          SLOT: ${{ matrix.shard }}
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
+        run: |
+          mkdir -p upstream/packages
+          cp -R node_modules/playwright-core upstream/packages/playwright-core
+          cat > playwright.config.js <<'JS'
+          module.exports = {
+            testDir: './upstream/tests/library/events',
+            reporter: [['blob'], ['list']], workers: 1,
+            metadata: { shardcheckRun: process.env.SHARDCHECK_RUN }
+          };
+          JS
+          if [[ "$SLOT" == 1 ]]; then
+            SHARDCHECK_INVENTORY=inventory.json npx --no-install playwright test --list --reporter=./src/inventory.cjs
+            PLAYWRIGHT_BLOB_OUTPUT_DIR=filtered npx --no-install playwright test --shard=1/2 --grep-invert EE-004
+          fi
+          npx --no-install playwright test --shard="$SLOT/2"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.shard == 1
+        with:
+          name: smoke-${{ github.run_attempt }}-inventory
+          path: |
+            inventory.json
+            filtered/report-1.zip
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-${{ github.run_attempt }}-blob-${{ matrix.shard }}
+          path: blob-report/*.zip
+          retention-days: 1
+          if-no-files-found: error
+  merge:
+    needs: producer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --no-save --ignore-scripts --no-audit @playwright/test@1.66.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: smoke-${{ github.run_attempt }}-blob-*
+          merge-multiple: true
+          path: reports
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: smoke-${{ github.run_attempt }}-inventory
+          path: plan
+      - id: intact
+        uses: ./
+        with:
+          folder: reports
+          total: '2'
+          run-id: ${{ env.SHARDCHECK_RUN }}
+          github-run: ${{ github.run_id }}
+          expect-config: '../../../../playwright.config.js'
+          inventory: plan/inventory.json
+          unique-tests: 'true'
+      - name: Assert clean outputs and isolate one shard
+        env:
+          COMPLETE: ${{ steps.intact.outputs.complete }}
+          ISSUES: ${{ steps.intact.outputs.issue-count }}
+        run: |
+          test "$COMPLETE" = true && test "$ISSUES" = 0 || exit 1
+          mkdir partial
+          cp reports/report-1.zip partial/
+          cp reports/report-2.zip plan/filtered/
+      - name: Both slots remain valid after one producer changed its filter
+        uses: ./
+        with:
+          folder: plan/filtered
+          total: '2'
+          run-id: ${{ env.SHARDCHECK_RUN }}
+      - name: Inventory should detect the excluded upstream test
+        id: omitted
+        uses: ./
+        with:
+          folder: plan/filtered
+          total: '2'
+          run-id: ${{ env.SHARDCHECK_RUN }}
+          inventory: plan/inventory.json
+          warn-only: 'true'
+      - name: Require the inventory mismatch
+        env:
+          COMPLETE: ${{ steps.omitted.outputs.complete }}
+          ISSUES: ${{ steps.omitted.outputs.issue-count }}
+        run: |
+          test "$COMPLETE" = false
+          test "$ISSUES" = 1
+      - name: Verify warning mode on incomplete reports
+        id: warn
+        uses: ./
+        with:
+          folder: partial
+          total: '2'
+          warn-only: 'true'
+      - name: Expect failure on the same incomplete reports
+        id: blocked
+        continue-on-error: true
+        uses: ./
+        with:
+          folder: partial
+          total: '2'
+      - name: Verify failure and warning contracts
+        env:
+          OUTCOME: ${{ steps.blocked.outcome }}
+          COMPLETE: ${{ steps.warn.outputs.complete }}
+          ISSUES: ${{ steps.warn.outputs.issue-count }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$COMPLETE" = false
+          test "$ISSUES" = 1
+      - name: Write the merged report directly to disk
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: merged.json
+        run: npx --no-install playwright merge-reports --reporter=json reports
+      - name: Verify all upstream results survived the merge
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { stats, suites } = require('./merged.json');
+          const ids = new Set();
+          function visit(suite) {
+            for (const spec of suite.specs ?? []) ids.add(spec.id);
+            for (const child of suite.suites ?? []) visit(child);
+          }
+          suites.forEach(visit);
+          assert.deepEqual([stats.expected, stats.unexpected, stats.flaky, stats.skipped, ids.size], [57,0,0,0,57]);
+          JS
+          echo "Verified 57 distinct upstream specs on $RUNNER_OS / $RUNNER_ARCH" >> "$GITHUB_STEP_SUMMARY"

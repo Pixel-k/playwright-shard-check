@@ -1,0 +1,120 @@
+name: Shard checker
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.15']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -v
+      - run: python scripts/verify_logs.py
+      - run: python build.py && python dist/playwright-shard-check.pyz --demo
+      - run: mkdir empty
+      - id: partial
+        uses: ./
+        with:
+          folder: empty
+          total: '2'
+          warn-only: 'true'
+      - name: Partial reports must never appear complete
+        env:
+          COMPLETE: ${{ steps.partial.outputs.complete }}
+          ISSUES: ${{ steps.partial.outputs.issue-count }}
+        run: test "$COMPLETE" = false && test "$ISSUES" = 2
+  playwright:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        version: ['1.44.1', '1.55.0', '1.63.0', '1.66.1']
+        include:
+          - os: windows-latest
+            version: '1.66.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install one Playwright version without lifecycle scripts
+        env:
+          PW_VERSION: ${{ matrix.version }}
+        run: npm install --no-save --ignore-scripts --no-audit "@playwright/test@$PW_VERSION"
+      - name: Test local producers and native merge
+        run: |
+          uname -sm
+          python -VV
+          node -p "process.platform + ' ' + process.arch"
+          python scripts/compatibility.py
+      - name: Reproduce the equal-count duplicate with Playwright
+        if: matrix.version == '1.66.1'
+        run: python scripts/demo_native.py
+      - if: matrix.os == 'ubuntu-latest' && matrix.version == '1.66.1' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref_name == github.event.repository.default_branch)
+        run: python scripts/replay.py
+  pilot:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref_name == github.event.repository.default_branch
+    uses: ./.github/workflows/pilot.yml
+  package:
+    needs: [offline, playwright, pilot]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build and verify the CLI and source archive
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$(python -c 'from src.shardcheck import VERSION; print(VERSION)')"
+          fi
+          python build.py --release dist
+          cd dist
+          sha256sum --check SHA256SUMS
+          python playwright-shard-check.pyz --demo
+          python -m zipfile -e playwright-shard-check-[0-9]*.zip "$RUNNER_TEMP/source"
+          python "$RUNNER_TEMP/source/playwright-shard-check/build.py" --release "$RUNNER_TEMP/rebuilt"
+          cmp SHA256SUMS "$RUNNER_TEMP/rebuilt/SHA256SUMS"
+          {
+            echo '### Install this verified commit'
+            echo
+            echo '~~~yaml'
+            echo "- uses: $GITHUB_REPOSITORY@$GITHUB_SHA"
+            echo '  with:'
+            echo '    folder: all-blob-reports'
+            echo "    total: '4'"
+            echo "    warn-only: 'true'"
+            echo '~~~'
+            echo
+            echo 'Adjust the folder and shard count to match the producer jobs.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-shard-check
+          path: dist/
+          if-no-files-found: error
