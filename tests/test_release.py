@@ -148,6 +148,15 @@ class ReleaseTests(unittest.TestCase):
             )
             self.assertEqual(run(str(build), str(product)).returncode, 0)
             self.assertEqual(content, product.read_bytes())
+            plan = root / "my plan.json"
+            for forbidden in ("--shard=1/2", "--reporter=dot", "--list", "--last-failed"):
+                result = run(str(product), "--discover", str(plan), "--", forbidden)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("selection arguments", result.stderr)
+                self.assertFalse(plan.exists())
+            plan.write_text("keep me")
+            self.assertEqual(run(str(product), "--discover", str(plan)).returncode, 2)
+            self.assertEqual(plan.read_text(), "keep me")
             reporter = root / "inventory.cjs"
             exported = run(str(product), "--export-reporter", str(reporter))
             self.assertEqual(exported.returncode, 0, exported.stderr)

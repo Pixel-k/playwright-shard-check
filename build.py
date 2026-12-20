@@ -8,7 +8,14 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 APP = "playwright-shard-check"
-RUNTIME = ("blobcheck.py", "shardcheck.py", "demo.py", "inventory.py", "inventory.cjs")
+RUNTIME = (
+    "blobcheck.py",
+    "shardcheck.py",
+    "demo.py",
+    "discovery.py",
+    "inventory.py",
+    "inventory.cjs",
+)
 
 
 ACTION = (

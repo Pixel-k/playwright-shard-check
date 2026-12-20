@@ -13,7 +13,42 @@ from tests.test_shardcheck import BEGIN, END, blob
 
 
 class MergeDirectoryTests(unittest.TestCase):
-    def report(self, name, file, browser="chromium", key="id"):
+    def test_total_accepts_a_planned_slot_array_but_never_a_subset(self):
+        blob(self.folder, "first.zip", 1)
+        result = self.run_cli("--total", "[1,2]", "--json")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), {"expected": 2, "issues": ["missing shard 2"]})
+        self.assertEqual(self.run_cli("--total", "[2]").returncode, 2)
+
+    def test_multiple_discovery_plans_are_explicit_and_checked_together(self):
+        args = []
+        for job in ("firefox", "webkit"):
+            name = job + ".zip"
+            plan = self.folder / (job + ".json")
+            plan.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "suites": {name: ["same.ts"]},
+                        "projects": {name: [job]},
+                        "tests": {name: [job]},
+                    }
+                )
+            )
+            self.report(name, "same.ts", job, job)
+            args.extend(["--suite-plan", str(plan)])
+        result = self.run_cli(*args, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"expected": 2, "issues": []})
+        self.report("webkit.zip", "same.ts", "firefox", "firefox")
+        self.assertEqual(self.run_cli(*args).returncode, 1)
+        self.assertEqual(self.run_cli(*args, *args[:2]).returncode, 2)
+        plan.write_text('{"version":1,"suites":{"b.zip":["other.ts"]}}')
+        self.assertEqual(self.run_cli(*args).returncode, 2)
+        plan.unlink()
+        self.assertEqual(self.run_cli(*args).returncode, 2)
+
+    def report(self, name, file, browser="chromium", key="id", shard=None):
         suite = {"location": {"file": file}, "entries": [{"testId": key}]}
         project = {
             "method": "onProject",
@@ -26,6 +61,8 @@ class MergeDirectoryTests(unittest.TestCase):
             "params": {"test": {"testId": key}, "result": {"id": "r", "status": "skipped"}},
         }
         header = {"method": "onBlobReportMetadata", "params": {"version": 2}}
+        if shard is not None:
+            header["params"]["shard"] = {"current": shard, "total": 2}
 
         with zipfile.ZipFile(self.folder / name, "w") as z:
             z.writestr(
@@ -35,6 +72,23 @@ class MergeDirectoryTests(unittest.TestCase):
                     for event in (header, config, project, BEGIN, start, finish, END)
                 ),
             )
+
+    def test_pin_numbered_projects_across_a_family_with_different_slots(self):
+        self.report("first.zip", "a.ts", "setup", shard=1)
+        self.report("second.zip", "b.ts", "wave-3-react", shard=2)
+        args = ("--total", "2", "--expect-project", "setup", "--expect-project=wave-*-react")
+        ok = self.run_cli(*args)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.report("second.zip", "b.ts", "wave-3-react-strict", shard=2)
+        result = self.run_cli(*args, "--json")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--expect-project", json.loads(result.stdout)["issues"][0])
+        self.assertEqual(self.run_cli("--total", "2", "--strict").returncode, 0)
+        self.assertEqual(self.run_cli(*args, "--expect-project", " ").returncode, 2)
+        plan = self.folder / "plan.json"
+        plan.write_text('{"version":1,"suites":{"a.zip":["a.ts"]}}')
+        result = self.run_cli("--suite-plan", str(plan), "--expect-project=web")
+        self.assertEqual(result.returncode, 2)
 
     def test_same_file_and_browser_can_be_split_by_id_without_hiding_a_swap(self):
         plan = self.folder / "plan.json"

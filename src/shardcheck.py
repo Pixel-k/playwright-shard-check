@@ -6,7 +6,30 @@ import re
 import sys
 from collections import defaultdict
 
-VERSION = "0.1.0-rc.16"
+VERSION = "0.1.0-rc.17"
+
+
+def planned_total(value):
+    """Accept a dynamic planner's complete shardIndex array without reading any reports."""
+    if value.lstrip().startswith("["):
+        try:
+            slots = json.loads(value)
+        except (ValueError, RecursionError):
+            slots = []
+        if (
+            1 <= len(slots) <= 1024
+            and all(type(slot) is int for slot in slots)
+            and sorted(slots) == list(range(1, len(slots) + 1))
+        ):
+            return len(slots)
+        raise ValueError("Set total to the full JSON index array 1..N. Skip empty plans.")
+    try:
+        count = int(value)
+        if 1 <= count <= 1024:
+            return count
+    except ValueError:
+        pass
+    raise ValueError("Set total to an integer from 1 to 1024 or the full JSON index array.")
 
 
 def matrix(text):
@@ -44,6 +67,8 @@ def check_plan(folder, total=None, *, suite_plan=None, **options):
     """Resolve a named or numbered plan once for either command-line adapter."""
     if suite_plan is None:
         return total, check(folder, total, **options)
+    if options.get("expected_projects"):
+        raise ValueError("use the projects map in --suite-plan instead of --expect-project")
     if (
         total is not None
         or options.get("inventory") is not None
@@ -70,6 +95,7 @@ def check(
     unsharded=(),
     github_run=None,
     expect_config=None,
+    expected_projects=(),
     suites=None,
 ):
     """Check a flat report family. Invalid plans are never successful checks."""
@@ -101,6 +127,14 @@ def check(
         if not isinstance(expect_config, str) or not expect_config.strip():
             raise ValueError("--expect-config requires a nonblank recorded configFile")
         expect_config = expect_config.replace("\\", "/")
+    if expected_projects:
+        if (
+            named
+            or isinstance(expected_projects, str)
+            or any(not isinstance(name, str) or not name.strip() for name in expected_projects)
+        ):
+            raise ValueError("--expect-project requires nonblank names for numbered shards")
+        strict = True
     strict = strict or bool(required) or github_run is not None or expect_config is not None
     runs, github_runs = set(), set()
     if unique_tests and inventory is None:
@@ -142,6 +176,7 @@ def check(
                     completed=None if companion else coverage,
                     unsharded=companion,
                     expected_suite=suites[path.name] if named else None,
+                    expected_projects=() if companion else expected_projects,
                 )
                 if index is not None:
                     slots[index].append(path.name)
@@ -197,22 +232,10 @@ def check(
     return issues
 
 
-def export_reporter(destination):
-    import zipfile
-    from pathlib import Path
-
-    source = Path(__file__).with_name("inventory.cjs")
-    if source.parent.is_file():  # zip application
-        with zipfile.ZipFile(source.parent) as archive:
-            data = archive.read(source.name)
-    else:
-        data = source.read_bytes()
-    with destination.open("xb") as output:
-        output.write(data)
-
-
 def guidance(issues):
     """Return a fixed recovery hint safe for CI summaries."""
+    if any("--expect-project" in issue for issue in issues):
+        return "Check blob v2 project names, shared setup and matrix filters before merging."
     if any("suite test IDs differ" in issue or "without a result" in issue for issue in issues):
         return (
             "Check test discovery, filters, incomplete attempts and setup failures for this report."
@@ -246,8 +269,8 @@ _USAGE = "usage: shardcheck FOLDER (--total N | --workflow FILE | --suite-plan F
 _HELP = """Verify one flat directory of Playwright blob ZIPs before merge-reports.
 
 Choose one of
-  --total N             Effective shard count from the plan (1..1024)
-  --suite-plan FILE     Named unsharded ZIPs with files, optional projects and test IDs
+  --total N             Planned count (1..1024) or JSON index array [1,...,N]
+  --suite-plan FILE     Named ZIPs with files, optional projects and test IDs (repeatable)
   --workflow FILE       Literal shardIndex (or shard) and shardTotal arrays
 
 Options
@@ -256,6 +279,7 @@ Options
   --run-id KEY          Require config.metadata.shardcheckRun
   --github-run ID       Require the numeric GitHub workflow run ID
   --expect-config NAME  Require the recorded config for each planned report
+  --expect-project NAME Allow numbered v2 projects by name or * pattern (repeatable)
   --inventory FILE      Check outcomes against an unsharded inventory.cjs manifest
   --unique-tests        Require one shard per ID (needs --inventory)
   --unsharded NAME.zip  Require a companion outside numbered inventory (repeatable)
@@ -264,6 +288,8 @@ Identity, inventory and companion checks imply --strict.
 
 Other commands
   --demo                Run the offline demonstration
+  --discover FILE [--suite NAME.zip] [-- Playwright selectors]
+                        List tests in a trusted local project and create a new plan
   --export-reporter FILE  Create inventory.cjs without overwriting an existing file
   --version             Show the version
   -h, --help            Show this help
@@ -276,6 +302,7 @@ def _parse(args):
     switches = {"--json", "--strict", "--unique-tests"}
     values = {
         "--suite-plan",
+        "--expect-project",
         "--total",
         "--workflow",
         "--inventory",
@@ -318,11 +345,11 @@ def _parse(args):
         if name == "--unsharded":
             companions.append(value)
             continue
+        if name in ("--suite-plan", "--expect-project"):
+            options.setdefault(name, []).append(value)
+            continue
         if name == "--total":
-            try:
-                value = int(value)
-            except ValueError as exc:
-                raise ValueError("--total requires an integer from 1 to 1024") from exc
+            value = planned_total(value)
         if name in options and options[name] != value:
             raise ValueError(f"conflicting values for {name}")
         options[name] = value
@@ -347,8 +374,15 @@ def main():
 
         return demo()
     try:
+        if args[:1] == ["--discover"]:
+            from discovery import discover
+
+            discover(args[1:])
+            return 0
         if args[:1] == ["--export-reporter"]:
             from pathlib import Path
+
+            from discovery import export_reporter
 
             if len(args) != 2 or Path(args[1]).suffix != ".cjs":
                 raise ValueError("--export-reporter needs one new .cjs path")
@@ -369,6 +403,7 @@ def main():
             unsharded=companions,
             github_run=options.get("--github-run"),
             expect_config=options.get("--expect-config"),
+            expected_projects=options.get("--expect-project", ()),
         )
     except (OSError, ValueError) as exc:
         print(_USAGE, file=sys.stderr)

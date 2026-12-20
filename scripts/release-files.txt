@@ -20,6 +20,7 @@ docs/INVENTORY.md
 docs/NAMED-SUITES.md
 docs/PRERELEASE.md
 docs/README.md
+docs/RERUNS.md
 docs/VALIDATION.md
 docs/demo.html
 docs/demo.svg
@@ -40,6 +41,7 @@ docs/evidence/CI-TRIALS-13.md
 docs/evidence/CI-TRIALS-14.md
 docs/evidence/CI-TRIALS.md
 docs/evidence/COMPARISON.md
+docs/evidence/CROSS-MATRIX-17.md
 docs/evidence/CTRF.md
 docs/evidence/DATAHUB.md
 docs/evidence/ELEMENT-JUPYTERLAB.md
@@ -64,6 +66,8 @@ docs/evidence/RESEARCH.md
 docs/evidence/TESTING-LIBRARY.md
 docs/evidence/results.txt
 docs/examples/playwright.yml
+docs/examples/reruns.yml
+docs/examples/stage-reruns.py
 ruff.toml
 scripts/_source.py
 scripts/benchmark.py
@@ -77,6 +81,7 @@ scripts/verify_logs.py
 src/action.py
 src/blobcheck.py
 src/demo.py
+src/discovery.py
 src/inventory.cjs
 src/inventory.py
 src/shardcheck.py
@@ -86,4 +91,5 @@ tests/test_blobcheck.py
 tests/test_cli.py
 tests/test_demo.py
 tests/test_release.py
+tests/test_reruns.py
 tests/test_shardcheck.py

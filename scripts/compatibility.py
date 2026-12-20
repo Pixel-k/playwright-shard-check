@@ -12,7 +12,33 @@ from pathlib import Path
 from _source import check, check_plan
 
 
-def verify_named_suite(cli, root, env):
+def verify_discovery_command(pw, root, env):
+    """Use the CLI in a real project without exporting a reporter or setting plan variables."""
+    cli = root / "standalone checker.pyz"
+    build = Path(__file__).resolve().parents[1] / "build.py"
+    subprocess.run([sys.executable, str(build), str(cli)], check=True, timeout=30)
+    target = root / "selected tests.json"
+    args = [sys.executable, str(cli), "--discover", str(target)]
+    # This temporary project borrows the installation under test.
+    options = {"cwd": root, "env": {**env, "NODE_PATH": str(pw.parent.parent)}, "timeout": 60}
+    subprocess.run(args, check=True, **options)
+    if json.loads(target.read_bytes()) != json.loads((root / "inventory.json").read_bytes()):
+        raise RuntimeError("one-command inventory differed from independent discovery")
+    original = target.read_bytes()
+    result = subprocess.run(args, capture_output=True, **options)
+    if result.returncode != 2 or target.read_bytes() != original:
+        raise RuntimeError("existing inventory was not protected")
+    target.unlink()
+    if not (root / "suite-plan.json").exists():
+        print("verified one-command inventory")
+        return
+    subprocess.run([*args, "--suite", "retry.zip", "--", "--grep=flaky"], check=True, **options)
+    if json.loads(target.read_bytes()) != json.loads((root / "suite-plan.json").read_bytes()):
+        raise RuntimeError("one-command named discovery differed from independent discovery")
+    print("verified one-command discovery with and without a suite")
+
+
+def verify_named_suite(cli, root, env, pw):
     """Compare a real unsharded report with an independent source selection."""
     directory = root / "named"
     directory.mkdir()
@@ -31,8 +57,24 @@ def verify_named_suite(cli, root, env):
     if (
         expected.get("suites") != {"retry.zip": ["probe.spec.js"]}
         or len(expected["tests"]["retry.zip"]) != 1
+        or "projects" in expected
     ):
-        raise RuntimeError("named discovery did not record the planned file and test")
+        raise RuntimeError("unnamed project should supply files and IDs only")
+    # Include a shared dependency, skip a selected project with no matching files
+    # and ignore the browser that was not selected.
+    (root / "projects.config.js").write_text(
+        "module.exports={projects:[{name:'setup'},"
+        "{name:'firefox',dependencies:['setup']},{name:'webkit'},"
+        "{name:'empty',testMatch:'**/absent.spec.js'}]};"
+    )
+    selected = subprocess.check_output(
+        [*discovery, "--config=projects.config.js", "--project=firefox", "--project=empty"],
+        cwd=root,
+        env={**env, "SHARDCHECK_SUITE": "firefox.zip"},
+        timeout=60,
+    )
+    if json.loads(selected).get("projects") != {"firefox.zip": ["firefox", "setup"]}:
+        raise RuntimeError("named discovery did not identify the selected projects")
     subprocess.run(
         [*cli, "test", "--grep", "flaky"],
         cwd=root,
@@ -48,8 +90,9 @@ def verify_named_suite(cli, root, env):
     _, issues = check_plan(directory, suite_plan=root / "full.json")
     if not any("suite test IDs differ (1 missing" in issue for issue in issues):
         raise RuntimeError(f"missing test in present file went undetected: {issues}")
-    plan.write_text('{"version":1,"suites":{"retry.zip":["other.spec.js"]}}')
-    _, issues = check_plan(directory, suite_plan=plan)
+    wrong = root / "wrong.json"
+    wrong.write_text('{"version":1,"suites":{"retry.zip":["other.spec.js"]}}')
+    _, issues = check_plan(directory, suite_plan=wrong)
     if not any("suite files differ" in issue for issue in issues):
         raise RuntimeError(f"wrong suite assignment missed: {issues}")
     print("named suite and incorrect assignment verified")
@@ -160,7 +203,8 @@ def probe(pw, root):
         )
         shutil.copy(blob, reports / f"{i}.zip")
     if rows[0]["params"].get("version") == 2:
-        verify_named_suite(cli, root, env)
+        verify_named_suite(cli, root, env, pw)
+    verify_discovery_command(pw, root, env)
     if issues := check(reports, 3, inventory=plan):
         raise RuntimeError(f"retry, failure and empty shard should cover the plan: {issues}")
     if issues := check(reports, 3, inventory=plan, unique_tests=True):

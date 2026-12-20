@@ -1,5 +1,5 @@
 // Use with playwright test --list --reporter=./inventory.cjs
-// SHARDCHECK_SUITE adds planned source files for one named job.
+// SHARDCHECK_SUITE adds source files and available project names for one job.
 const fs = require('node:fs');
 const { relative } = require('node:path');
 
@@ -12,7 +12,8 @@ module.exports = class InventoryReporter {
     this.tests = tests.map(test => test.id);
     this.job = process.env.SHARDCHECK_SUITE;
     if (this.job !== undefined) {
-      const files = suite.suites.flatMap(project => project.suites)
+      const selected = suite.suites.filter(project => project.suites.length);
+      const files = selected.flatMap(project => project.suites)
         .map(file => file.location?.file && relative(config.rootDir, file.location.file));
       if (!/^[^/\\:*?"<>|\[\]\x00-\x1f]+\.zip$/.test(this.job) ||
           !files.length || files.some(file => !file)) {
@@ -20,6 +21,11 @@ module.exports = class InventoryReporter {
         this.failed = true;
       }
       this.files = [...new Set(files)].sort();
+      // A project constraint must cover every selected project in the ZIP.
+      const names = selected.map(project => project.project()?.name);
+      if (names.length && names.every(name => name?.trim() && !name.includes('\0'))) {
+        this.projects = [...new Set(names)].sort();
+      }
     }
     this.lookup = process.env.SHARDCHECK_FIND_ID;
     if (this.lookup !== undefined) {
@@ -61,6 +67,7 @@ module.exports = class InventoryReporter {
     const plan = this.job === undefined
       ? { version: 1, tests: this.tests }
       : { version: 1, suites: { [this.job]: this.files }, tests: { [this.job]: this.tests } };
+    if (this.projects) plan.projects = { [this.job]: this.projects };
     const data = JSON.stringify(plan) + '\n';
     if (path === undefined) {
       process.stdout.write(data);

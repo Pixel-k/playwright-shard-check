@@ -6,7 +6,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from blobcheck import read_slot
+from blobcheck import read_report, read_slot
 
 SHARD = {"current": 1, "total": 2}
 HEADER = {"method": "onBlobReportMetadata", "params": {"shard": SHARD, "version": 2}}
@@ -24,6 +24,58 @@ def project_with(*keys):
 
 
 class BlobTests(unittest.TestCase):
+    def test_project_guard_checks_every_project_even_on_failed_runs(self):
+        failed = {"method": "onEnd", "params": {"result": {"status": "failed"}}}
+        first = project_with("a")
+        first["params"]["project"]["name"] = "wave-3-react"
+        second = project_with("b")
+        second["params"]["project"]["name"] = "wave-6-react"
+        expected = ("wave-*-react",)
+        path = self.report(HEADER, CONFIG, first, second, BEGIN, failed)
+        self.assertEqual(read_report(path, 2, expected_projects=expected)[0], 1)
+
+        second["params"]["project"]["name"] = "wave-6-react-strict"
+        path = self.report(HEADER, CONFIG, first, second, BEGIN, failed)
+        self.assertEqual(read_slot(path, 2, True), 1)
+        with self.assertRaisesRegex(ValueError, "line 4: missing or mismatched --expect-project"):
+            read_report(path, 2, expected_projects=expected)
+
+    def test_project_patterns_are_case_sensitive_with_only_star_as_wildcard(self):
+        failed = {"method": "onEnd", "params": {"result": {"status": "failed"}}}
+        expected = ("setup", "[a]?-Chrome*")
+        setup = project_with("login")
+        setup["params"]["project"]["name"] = "setup"
+        for name in ("[a]?-Chrome", "[a]?-Chrome 2", "ab-Chrome", "[a]?-chrome"):
+            with self.subTest(name=name):
+                browser = project_with("page")
+                browser["params"]["project"]["name"] = name
+                path = self.report(HEADER, CONFIG, setup, browser, BEGIN, failed)
+                if name.startswith("[a]?-Chrome"):
+                    self.assertEqual(read_report(path, 2, expected_projects=expected)[0], 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, "mismatched --expect-project"):
+                        read_report(path, 2, expected_projects=expected)
+
+    def test_project_guard_allows_empty_shards_but_rejects_unnamed_tests(self):
+        for projects in ((), (project_with(),)):
+            path = self.report(HEADER, CONFIG, *projects, BEGIN, END)
+            self.assertEqual(read_report(path, 2, expected_projects=("ui",))[0], 1)
+
+        for name in (None, "  ", 5):
+            with self.subTest(name=name):
+                project = project_with("declared")
+                project["params"]["project"]["name"] = name
+                path = self.report(HEADER, CONFIG, project, BEGIN, END)
+                with self.assertRaisesRegex(ValueError, "missing or mismatched --expect-project"):
+                    read_report(path, 2, expected_projects=("*",))
+
+    def test_project_guard_requires_v2_declarations(self):
+        for params in ({"shard": SHARD}, {"shard": SHARD, "version": 1}):
+            path = self.report({**HEADER, "params": params}, CONFIG, BEGIN, END)
+            self.assertEqual(read_slot(path, 2, True), 1)
+            with self.assertRaisesRegex(ValueError, "--expect-project requires blob version 2"):
+                read_report(path, 2, expected_projects=("ui",))
+
     def test_compact_attempt_identifiers_and_numbers_still_need_valid_json(self):
         key = "a" * 20 + "-" + "b" * 20
         rid = "c" * 32

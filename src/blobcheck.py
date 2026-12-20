@@ -24,6 +24,7 @@ def read_report(
     completed=None,
     unsharded=False,
     expected_suite=None,
+    expected_projects=(),
 ):
     """Read the slot and optional producer identities in one pass."""
     if expected_suite is not None:
@@ -38,7 +39,13 @@ def read_report(
         report = members[0]
         if report.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise ValueError("expected stored or deflated report.jsonl")
-        strict = strict or expected_run is not None or completed is not None or unsharded
+        strict = (
+            strict
+            or expected_run is not None
+            or completed is not None
+            or unsharded
+            or bool(expected_projects)
+        )
         if strict and report.file_size > _REPORT_LIMIT:
             raise ValueError("report.jsonl exceeds 512 MiB")
         # Share one buffer across the header and events. Limit read-ahead
@@ -50,7 +57,14 @@ def read_report(
             )
             if strict:
                 run_id, github_run, config_file = _check_events(
-                    events, index, total, expected_run, completed, version, expected_suite
+                    events,
+                    index,
+                    total,
+                    expected_run,
+                    completed,
+                    version,
+                    expected_suite,
+                    expected_projects,
                 )
                 return index, run_id, github_run, config_file
             return index, None, None, None
@@ -317,12 +331,26 @@ def _entry_ids(stack, number):
         raise ValueError(f"line {number}: invalid onProject entry")
 
 
+def _project_matches(name, patterns):
+    from fnmatch import fnmatchcase
+
+    if not isinstance(name, str) or not name.strip():
+        return False
+    # Only '*' is special. Playwright project names can contain '?' and '['.
+    return any(
+        fnmatchcase(name, pattern.replace("[", "[[]").replace("?", "[?]")) for pattern in patterns
+    )
+
+
 class _Results:
     """Own the attempt lifecycle and v2 declarations for one report."""
 
-    def __init__(self, index, version, completed, expected_suite):
+    def __init__(self, index, version, completed, expected_suite, expected_projects):
         if expected_suite is not None and version != 2:
             raise ValueError("line 1: named suites require blob version 2")
+        if expected_projects and version != 2:
+            raise ValueError("line 1: --expect-project requires blob version 2")
+        self.expected_projects = expected_projects
         self.files = set() if expected_suite is not None else None
         self.projects = set() if expected_suite is not None and expected_suite.projects else None
         self.require_results = expected_suite is not None and expected_suite.tests is not None
@@ -360,10 +388,14 @@ class _Results:
     def accept(self, method, params, number):
         if method == "onProject":
             if self.declared is not None:
+                before = len(self.declared)
                 for key in _project_ids(params, number, self.files, self.projects):
                     if key in self.declared:
                         raise ValueError(f"line {number}: duplicate declared test ID")
                     self.declared[key] = False
+                if self.expected_projects and len(self.declared) > before:
+                    if not _project_matches(params["project"].get("name"), self.expected_projects):
+                        raise ValueError(f"line {number}: missing or mismatched --expect-project")
             return
 
         test = params.get("test") if method == "onTestEnd" else params
@@ -422,9 +454,11 @@ class _Results:
                 raise ValueError(f"line {number}: {missing} declared test(s) without a result")
 
 
-def _check_events(stream, index, total, expected_run, completed, version, expected_suite):
+def _check_events(
+    stream, index, total, expected_run, completed, version, expected_suite, expected_projects
+):
     expected = "onConfigure"
-    results = _Results(index, version, completed, expected_suite)
+    results = _Results(index, version, completed, expected_suite, expected_projects)
     identity = None
     number = 1
     while line := stream.readline(_EVENT_LIMIT + 1):

@@ -11,6 +11,45 @@ from tests.test_shardcheck import blob
 
 
 class ActionTests(unittest.TestCase):
+    def test_planner_array_requires_the_full_set_even_on_a_partial_rerun(self):
+        blob(self.root, "first.zip", 1, 3)
+        blob(self.root, "last.zip", 3, 3)
+        result = self.invoke(SHARD_TOTAL="[1, 3, 2]", SHARD_WARN="true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Missing shard 2", self.summary.read_text())
+        self.assertIn("issue-count=1", self.output.read_text())
+        self.output.unlink()
+        for bad in ("[]", "[1,3]", "[1,1]", "[true]", "[1.0]", "[1,[2]]"):
+            with self.subTest(bad=bad):
+                result = self.invoke(SHARD_TOTAL=bad, SHARD_WARN="true")
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(self.output.exists())
+
+    def test_project_input_enables_v2_validation_and_summary_without_leaking_names(self):
+        blob(self.root, "1.zip", 1, 1)
+        result = self.invoke(
+            SHARD_TOTAL="1", SHARD_EXPECT_PROJECT="private-*\nsetup", SHARD_WARN="true"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("complete=false", self.output.read_text())
+        self.assertIn("--expect-project requires blob version 2", result.stdout)
+        self.assertIn("project names", self.summary.read_text())
+        self.assertNotIn("private", self.summary.read_text())
+
+    def test_multiline_suite_plan_requires_every_listed_plan(self):
+        left, right = (self.root / name for name in ("first plan.json", "second.json"))
+        left.write_text('{"version":1,"suites":{"a.zip":["a.ts"]}}')
+        right.write_text('{"version":1,"suites":{"b.zip":["b.ts"]}}')
+        args = dict(SHARD_TOTAL="", SHARD_SUITE_PLAN=f"{left}\r\n{right}\n", SHARD_WARN="true")
+        result = self.invoke(**args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("2 expected named suites", self.summary.read_text())
+        self.assertIn("issue-count=2", self.output.read_text())
+        self.output.unlink()
+        right.unlink()
+        self.assertEqual(self.invoke(**args).returncode, 2)
+        self.assertFalse(self.output.exists())
+
     def test_bad_total_is_an_input_error_without_echoing_the_raw_value(self):
         result = self.invoke(SHARD_TOTAL="private##[warning]value", SHARD_WARN="true")
         self.assertEqual(result.returncode, 2)

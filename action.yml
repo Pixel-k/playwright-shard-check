@@ -8,10 +8,10 @@ inputs:
     description: Fresh directory containing the Playwright blob ZIPs for one merge
     required: true
   total:
-    description: Expected shard count from the producer jobs. Supply exactly one of total or suite-plan.
+    description: Planned shard count or complete JSON array of slot numbers 1..N. Supply exactly one of total or suite-plan.
     default: ''
   suite-plan:
-    description: JSON plan for unsharded ZIPs with files and optional projects and test IDs. Implies strict. Omit total.
+    description: JSON plan paths for unsharded ZIPs, one per line. Requires all listed plans. Implies strict. Omit total.
     default: ''
   strict:
     description: Validate the report event stream
@@ -30,6 +30,9 @@ inputs:
     default: ''
   expect-config:
     description: Require this configFile on numbered reports or named suites. Implies strict.
+    default: ''
+  expect-project:
+    description: Allowed Playwright project names for numbered v2 reports. One per line, * matches any text. Implies strict.
     default: ''
   run-id:
     description: Expected nonempty config.metadata.shardcheckRun value, implies strict
@@ -61,6 +64,7 @@ runs:
         SHARD_RUN: ${{ inputs.run-id }}
         SHARD_GITHUB_RUN: ${{ inputs.github-run }}
         SHARD_EXPECT_CONFIG: ${{ inputs.expect-config }}
+        SHARD_EXPECT_PROJECT: ${{ inputs.expect-project }}
         SHARD_WARN: ${{ inputs.warn-only }}
       run: |
         for runner in python python3; do

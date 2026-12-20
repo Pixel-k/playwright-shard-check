@@ -5,7 +5,7 @@ import re
 import sys
 from contextlib import suppress
 
-from shardcheck import check_plan, guidance
+from shardcheck import check_plan, guidance, planned_total
 
 
 class InputError(ValueError):
@@ -59,18 +59,17 @@ def diagnostic(issues):
 def run():
     folder = os.environ["SHARD_FOLDER"]
     raw_total = os.environ["SHARD_TOTAL"]
-    suite_plan = os.environ.get("SHARD_SUITE_PLAN") or None
+    suite_plan = os.environ.get("SHARD_SUITE_PLAN", "").splitlines() or None
     if bool(raw_total) == bool(suite_plan):
         raise InputError("Supply exactly one of total or suite-plan.")
     try:
-        total = int(raw_total) if raw_total else None
-        if total is not None and not 1 <= total <= 1024:
-            raise ValueError
+        total = planned_total(raw_total) if raw_total else None
     except ValueError as exc:
-        raise InputError("Set total to an integer from 1 to 1024.") from exc
+        raise InputError(str(exc)) from exc
     run_id = os.environ["SHARD_RUN"] or None
     github_run = os.environ.get("SHARD_GITHUB_RUN") or None
     expect_config = os.environ.get("SHARD_EXPECT_CONFIG") or None
+    projects = os.environ.get("SHARD_EXPECT_PROJECT", "").splitlines()
     warn = flag("SHARD_WARN", "warn-only")
     if not folder.strip():
         raise InputError("Set folder to the directory containing the downloaded reports.")
@@ -89,6 +88,7 @@ def run():
         unsharded=unsharded,
         github_run=github_run,
         expect_config=expect_config,
+        expected_projects=projects,
     )
     append("GITHUB_OUTPUT", f"complete={str(not issues).lower()}\nissue-count={len(issues)}")
     label = "Review needed" if issues else "Complete"
@@ -100,6 +100,7 @@ def run():
             (run_id, "producer key"),
             (github_run, "GitHub run"),
             (expect_config, "config"),
+            (projects, "project names"),
             (inventory, "inventory"),
             (unique, "one shard per ID"),
         )

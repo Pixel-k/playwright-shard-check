@@ -43,20 +43,34 @@ jobs:
           module.exports = {
             testDir: './upstream/tests/library/events',
             reporter: [['blob'], ['list']], workers: 1,
+            projects: [{ name: 'upstream-events' }],
             metadata: { shardcheckRun: process.env.SHARDCHECK_RUN }
           };
           JS
           if [[ "$SLOT" == 1 ]]; then
-            SHARDCHECK_INVENTORY=inventory.json npx --no-install playwright test --list --reporter=./src/inventory.cjs
-            PLAYWRIGHT_BLOB_OUTPUT_DIR=filtered npx --no-install playwright test --shard=1/2 --grep-invert EE-004
+            python3 build.py
+            checker=dist/playwright-shard-check.pyz
+            python3 "$checker" --discover inventory.json
+            mkdir named
+            for job in east west; do
+              selection='EE-00[45]'
+              if [[ "$job" == west ]]; then selection='EE-00[67]'; fi
+              python3 "$checker" --discover "$job.json" --suite "$job.zip" -- add-listeners.spec.ts --grep "$selection"
+              PLAYWRIGHT_BLOB_OUTPUT_NAME="$job.zip" npx --no-install playwright test --forbid-only add-listeners.spec.ts --grep "$selection"
+              mv "blob-report/$job.zip" named/
+            done
+            PLAYWRIGHT_BLOB_OUTPUT_DIR=filtered npx --no-install playwright test --forbid-only --shard=1/2 --grep-invert EE-004
           fi
-          npx --no-install playwright test --shard="$SLOT/2"
+          npx --no-install playwright test --forbid-only --shard="$SLOT/2"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.shard == 1
         with:
           name: smoke-${{ github.run_attempt }}-inventory
           path: |
             inventory.json
+            east.json
+            west.json
+            named/*.zip
             filtered/report-1.zip
           retention-days: 1
           if-no-files-found: error
@@ -96,11 +110,28 @@ jobs:
         with:
           name: smoke-${{ github.run_attempt }}-inventory
           path: plan
+      - name: Check independent selections from the same upstream file
+        uses: ./
+        with:
+          folder: plan/named
+          suite-plan: |
+            plan/east.json
+            plan/west.json
+          github-run: ${{ github.run_id }}
+      - name: Reject the same reports under a different project selection
+        id: wrong_project
+        uses: ./
+        with:
+          folder: reports
+          total: '[1,2]'
+          expect-project: other-project
+          warn-only: 'true'
       - id: intact
         uses: ./
         with:
           folder: reports
-          total: '2'
+          total: '[1,2]'
+          expect-project: 'upstream-*'
           run-id: ${{ env.SHARDCHECK_RUN }}
           github-run: ${{ github.run_id }}
           expect-config: '../../../../playwright.config.js'
@@ -108,9 +139,11 @@ jobs:
           unique-tests: 'true'
       - name: Assert clean outputs and isolate one shard
         env:
+          WRONG: ${{ steps.wrong_project.outputs.complete }}
           COMPLETE: ${{ steps.intact.outputs.complete }}
           ISSUES: ${{ steps.intact.outputs.issue-count }}
         run: |
+          test "$WRONG" = false
           test "$COMPLETE" = true && test "$ISSUES" = 0 || exit 1
           mkdir partial
           cp reports/report-1.zip partial/

@@ -61,8 +61,7 @@ def _distinct(values, *, paths=False, ids=False):
     return result
 
 
-def load_suites(path):
-    plan = _read_plan(path, "suite plan")
+def _suite_entries(plan):
     suites = plan.get("suites")
     if (
         plan.keys() - {"version", "suites", "projects", "tests"}
@@ -75,13 +74,40 @@ def load_suites(path):
             not isinstance(plan[field], dict) or plan[field].keys() != suites.keys()
         ):
             raise ValueError(f"{field} must supply exactly the ZIP names from suites")
-    expected = {}
     for name, files in suites.items():
-        expected[name] = Suite(
-            _distinct(files, paths=True),
-            _distinct(plan["projects"][name]) if "projects" in plan else None,
-            _distinct(plan["tests"][name], ids=True) if "tests" in plan else None,
+        yield (
+            name,
+            Suite(
+                _distinct(files, paths=True),
+                _distinct(plan["projects"][name]) if "projects" in plan else None,
+                _distinct(plan["tests"][name], ids=True) if "tests" in plan else None,
+            ),
         )
+
+
+def load_suites(paths):
+    """Use the caller's explicit plan list, never infer jobs from downloaded files."""
+    if not isinstance(paths, (list, tuple)):
+        paths = [paths]
+    if not 1 <= len(paths) <= 1024:
+        raise ValueError("supply 1..1024 suite plan files")
+    expected = {}
+    fields = None
+    size = 0
+    for path in paths:
+        size += Path(path).stat().st_size
+        if size > 32 * 1024 * 1024:
+            raise ValueError("combined suite plan exceeds 32 MiB")
+        plan = _read_plan(path, "suite plan")
+        if fields is not None and fields != plan.keys():
+            raise ValueError("all suite plans must use the same fields for projects and tests")
+        fields = set(plan)
+        for name, suite in _suite_entries(plan):
+            if name in expected:
+                raise ValueError("duplicate ZIP name across suite plans")
+            expected[name] = suite
+        if len(expected) > 1024:
+            raise ValueError("combined suite plan exceeds 1024 ZIP names")
     if len(set(expected.values())) != len(expected):
         raise ValueError("ambiguous named suites. Supply distinct file, project or test ID sets")
     return expected
