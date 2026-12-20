@@ -2,6 +2,12 @@
 
 For current hosted results, see [Windows and Linux runs](https://github.com/Pixel-k/playwright-shard-check/actions/workflows/check.yml). The results below describe local verification unless a specific hosted run is linked. The [candidate workflow](../.github/workflows/check.yml) makes packaging depend on the [upstream artifact pilot](../.github/workflows/pilot.yml).
 
+## Development build · Windows and Linux
+
+- The [project matrix trial](evidence/CROSS-MATRIX-17.md) used original reports from six groups, with 36 controlled substitutions per interface and operating system.
+- In [four named workflow layouts](evidence/ADOPTION-16.md#named-jobs), we recreated the file selectors and projects with temporary tests. Generated file and project sets matched all 13 upstream reports. We excluded the synthetic IDs from this comparison. The [upstream pilot](../.github/workflows/pilot.yml) separately checks actual Playwright IDs with independent discovery.
+- [Three attempts of one GitHub run](RERUNS.md#verification) tested replacement uploads and stale fallback. The same helper also ran against LibreSign reports and Nextcloud job histories.
+
 ## rc.16 · Hosted and local checks
 
 [Tag build 50581411977](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977), attempt 1, passed all 14 jobs on [6cc00e9](https://github.com/Pixel-k/playwright-shard-check/commit/6cc00e9bb5bd69bf00b53c69e872d46da033933f). [Windows](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977/job/156075396950) and [Ubuntu](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977/job/156075397108) checked the same two upstream blobs (17347568549 and 17348260369) and inventory bundle (17348240334). We verified all four [public files](PRERELEASE.md) against the packaged artifact (17348260534) and independent local builds.

@@ -76,43 +76,35 @@ Each ZIP must declare exactly its planned IDs. Each must have a completed attemp
 
 Use the same revision, Playwright version, configuration, project selection, dependencies and filters as the producer. Run [`test --list`](https://playwright.dev/docs/test-cli) separately before execution. Do this in a trusted producer environment because discovery loads test code. Record the intended selection before any retry narrows it. Use [`--forbid-only` during discovery and execution](INVENTORY.md#1-list-the-tests-independently) to reject accidental focus.
 
-Export the bundled reporter once. Set `SHARDCHECK_SUITE` to the exact final ZIP name and `SHARDCHECK_INVENTORY` to a new file outside the merge directory. The reporter writes a complete one-job plan. Use [the discovery checklist](INVENTORY.md#1-list-the-tests-independently) for custom filtering reporters. Resolve [duplicate test IDs](INVENTORY.md#3-interpret-a-mismatch) before assembling plans. Without `SHARDCHECK_SUITE` it continues to write the ordinary numbered inventory. Use a fresh directory on each run. An existing destination fails the command.
+**Development build.** [Build the CLI](INVENTORY.md#one-command-discovery) and run one command per planned job. These examples select two pairs of tests in [the same Playwright source file](https://github.com/microsoft/playwright/blob/cf55fb55de0fd7bfab5d663892a4676229857f9e/tests/library/events/add-listeners.spec.ts). Replace the filters with your own. Require each command to succeed.
 
-~~~bash
-set -e
-python playwright-shard-check.pyz --export-reporter inventory.cjs
-SHARDCHECK_SUITE=east.zip SHARDCHECK_INVENTORY=east.zip.json \
-  npx --no-install playwright test --forbid-only add-listeners.spec.ts --grep 'EE-00[45]' --list --reporter=./inventory.cjs
-SHARDCHECK_SUITE=west.zip SHARDCHECK_INVENTORY=west.zip.json \
-  npx --no-install playwright test --forbid-only add-listeners.spec.ts --grep 'EE-00[67]' --list --reporter=./inventory.cjs
+~~~sh
+python playwright-shard-check.pyz --discover east.json --suite east.zip -- add-listeners.spec.ts --grep 'EE-00[45]'
+python playwright-shard-check.pyz --discover west.json --suite west.zip -- add-listeners.spec.ts --grep 'EE-00[67]'
 ~~~
 
-These Bash commands use two selections from [Playwright's EventEmitter suite](https://github.com/microsoft/playwright/blob/cf55fb55de0fd7bfab5d663892a4676229857f9e/tests/library/events/add-listeners.spec.ts). In PowerShell, set `$env:SHARDCHECK_SUITE = 'east.zip'` and `$env:SHARDCHECK_INVENTORY = 'east.zip.json'` before the respective command. Clear both with `Remove-Item Env:SHARDCHECK_SUITE, Env:SHARDCHECK_INVENTORY` afterwards.
+Run the matching producers and stage their ZIPs as `reports/east.zip` and `reports/west.zip`. Pass both files explicitly. Never glob the received plans. If one is missing, the check must fail.
 
-For one job, pass the resulting file to `--suite-plan` directly. For several, assemble all expected jobs in a trusted planning step. Replace the tuple here with names from the planned matrix. Failing on a missing plan is essential. Globbing the files that arrived can hide a missing producer.
-
-~~~python
-import json
-from pathlib import Path
-
-plan = {"version": 1, "suites": {}, "tests": {}}
-for name in ("east.zip", "west.zip"):
-    part = json.loads(Path(name + ".json").read_bytes())
-    if part.get("version") != 1 or name in plan["suites"]:
-        raise ValueError(f"Bad or repeated job {name}")
-    for key in ("suites", "tests"):
-        if set(part[key]) != {name}:
-            raise ValueError(f"Wrong job in {name}.json")
-        plan[key][name] = part[key][name]
-with Path("suite-plan.json").open("x", encoding="utf-8") as output:
-    json.dump(plan, output)
+~~~sh
+python playwright-shard-check.pyz reports --suite-plan east.json --suite-plan west.json
 ~~~
 
-Use `python playwright-shard-check.pyz reports --suite-plan suite-plan.json` or set `suite-plan: suite-plan.json` in the Action. Keep the plan separate from report uploads. If production plans omit dependency projects, see the [OpenMetadata example](evidence/OPENMETADATA.md). Combining these fragments includes file and ID checks. Add `projects` separately when project names must also match.
+~~~yaml
+- uses: Pixel-k/playwright-shard-check@374ff2cde2315cb18b5379c36df8be9706736868 # development build
+  with:
+    folder: reports
+    suite-plan: |
+      east.json
+      west.json
+~~~
+
+Discovery records files and IDs. It also records project names when every selected project with files has a name, including dependencies. Unnamed projects omit the entire `projects` map. For consistent checks, all fragments must supply the same optional maps. Give projects names in the Playwright config if only some fragments include `projects`. See the [OpenMetadata dependency example](evidence/OPENMETADATA.md).
+
+**Published rc.16.** Supply one combined file as shown [above](#check-individual-tests). To generate a single job with the [exported reporter](INVENTORY.md#1-list-the-tests-independently), set `SHARDCHECK_SUITE=east.zip` and `SHARDCHECK_INVENTORY=east.json` for that job's listing. The [rc.16 example](https://github.com/Pixel-k/playwright-shard-check/blob/v0.1.0-rc.16/docs/NAMED-SUITES.md#generate-a-plan-from-discovery) includes a manual join for multiple jobs.
 
 ## Scope and limits
 
-- Supply a version 1 JSON object up to 32 MiB with 1–1024 distinct ZIP basenames. Lists must be nonempty and free of duplicates. Unknown fields and repeated JSON keys fail. Use unique names even on case-insensitive filesystems.
+- Supply version 1 JSON plans totaling at most 32 MiB and 1–1024 distinct ZIP basenames across all files. Lists must be nonempty and free of duplicates. Unknown fields and repeated JSON keys fail. Use unique names even on case-insensitive filesystems.
 - Each report must be an unsharded [blob v2](FORMAT.md). The checker compares the union of top-level suite `location.file` values in each ZIP. Use paths as recorded relative to the producer root, with either slash direction. Case and path components are significant. Each file suite must declare a test. All-skipped suites still count. Leave deliberately empty jobs out of the plan and merge directory.
 - Optional project sets include only projects with file suites. Files and projects are compared separately. File-only or project-only comparisons can miss omissions within a file. ID matching is per ZIP. It does not prove the mapping of each ID to a file or project inside that ZIP, authenticate metadata or check the number of retries. A complete report can contain failed tests. Preserve producer failures.
-- `--inventory`, `--unique-tests` and `--unsharded` apply to numbered mode only. For a filtered retry, generate its own effective plan or rerun the full selection. [Real workflow trials](evidence/CI-TRIALS-14.md) show where each check helped.
+- `--expect-project`, `--inventory`, `--unique-tests` and `--unsharded` apply to numbered mode only. For a filtered retry, generate its own effective plan or rerun the full selection. [Real workflow trials](evidence/CI-TRIALS-14.md) show where each check helped.

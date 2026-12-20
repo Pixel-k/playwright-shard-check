@@ -6,6 +6,8 @@ Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [s
 
 | Your pipeline | What to supply |
 | --- | --- |
+| A planner sets the shard count or some jobs rerun separately | [Dynamic matrices and partial reruns](RERUNS.md). |
+| Same slot and config across multiple matrices | [Match project names](ACTION.md#dynamic-matrices-and-project-names) on the development build. |
 | One suite split with `--shard=1/4` through `4/4` | [Four expected slots](ACTION.md), regardless of how many jobs finished. |
 | Four shards per browser with separate Playwright commands | [One directory and check per browser](INTEGRATION.md#browser-families-that-share-a-config). |
 | Numbered jobs plus a separate setup ZIP | The numbered total and [required companion names](INTEGRATION.md#setup-and-other-unsharded-reports). |

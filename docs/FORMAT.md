@@ -28,6 +28,8 @@ Missing or unrecognized URLs supply no evidence. This cannot detect an entirely 
 
 `--expect-config NAME` requires a nonblank `onConfigure.params.config.configFile` match on every numbered report or every ZIP in a named suite plan. Comparison is case sensitive and treats forward and backward slashes alike. No path resolution, file access or glob matching occurs. Setup companions in numbered mode can intentionally use different configs. Both options imply strict mode.
 
+The development build's `--expect-project` implies strict mode and requires blob v2. It checks the `onProject.params.project.name` of each numbered project declaring tests. At least one pattern must match each such name. Comparison is case sensitive with only `*` matching arbitrary text. A project with no tests and a separate unsharded companion are outside this check. Different slots can legitimately declare different subsets of the allowed projects.
+
 ## Named suite plans
 
 The [named mode](NAMED-SUITES.md) requires unsharded v2 reports and strict lifecycle checks. Each ZIP must match its planned set of file suites and optionally its nonempty projects. An unsharded report has absent or null shard data in both header and configuration. The JSON `expected` count is the number of planned ZIPs.

@@ -16,6 +16,17 @@ The offline demo intentionally produces a duplicate, a missing shard and a missi
 
 From a source checkout use `python src/shardcheck.py` with the same flags. To build your own standalone archive, run `python build.py` and use `python dist/playwright-shard-check.pyz`.
 
+## Development options
+
+Build from [the development checkout](https://github.com/Pixel-k/playwright-shard-check/tree/374ff2cde2315cb18b5379c36df8be9706736868) for these additions. They are absent from the published rc.16 download.
+
+| Task | Command or option |
+| --- | --- |
+| Generate an [independent inventory](INVENTORY.md#one-command-discovery) | `--discover plan.json -- --project=chromium` in a trusted project |
+| Generate and check [named jobs](NAMED-SUITES.md#generate-a-plan-from-discovery) | `--discover east.json --suite east.zip -- --grep=east` per job, then `reports --suite-plan east.json --suite-plan west.json` |
+| Use a [planner's complete index array](RERUNS.md) | `reports --total '[1,2,3]'` |
+| Reject [wrong-project reports](ACTION.md#dynamic-matrices-and-project-names) | `reports --total 2 --expect-project 'wave-*-web' --expect-project root-web` |
+
 ## Check a real run
 
 Download a single suite's blob artifacts into a fresh, flat directory. Supply the count from the producer jobs independently of the files that arrived. Run before Playwright extracts its own files. In Bash, the following stops if the check fails. If producers use different test roots, [configure the native merge](INTEGRATION.md#different-test-roots-on-windows-and-linux).

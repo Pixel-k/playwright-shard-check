@@ -4,6 +4,20 @@ The optional inventory compares a fresh list of expected Playwright test IDs wit
 
 In the [Ubuntu experiment](evidence/INVENTORY-LINUX.md), just one producer excluded EE-004. All four jobs passed and the merger reported 56 passes. Strict mode accepted the reports. The independent plan contained 57 IDs and identified the omission. [Windows results](evidence/INVENTORY-WINDOWS.md) also show why equal counts can hide different tests.
 
+## One-command discovery
+
+**Development build only.** Run `python build.py` in [this checker checkout](https://github.com/Pixel-k/playwright-shard-check/tree/374ff2cde2315cb18b5379c36df8be9706736868). Copy `dist/playwright-shard-check.pyz` to the root of your **trusted** Playwright project. Install its normal dependencies first. For the published rc.16 archive, use the [reporter instructions](#1-list-the-tests-independently).
+
+~~~sh
+python playwright-shard-check.pyz --discover plan.json -- --project=chromium
+# Run every planned chromium shard and collect the ZIPs in reports/
+python playwright-shard-check.pyz reports --total 4 --inventory plan.json
+~~~
+
+Omit `-- --project=chromium` to list the default selection. The first command invokes your installed `@playwright/test` with `--list --forbid-only` and a temporary copy of the reporter. This loads project code. Stop on an error. Discovery requires a new output path and at least one test. The second command only reads files. In CI, send the plan to the merge job separately and set `inventory: plan.json`.
+
+After `--` you can pass file filters, `--config`, `--project`, `--grep`, `--grep-invert`, `--repeat-each`, `--no-deps`, `--test-list` and `--test-list-invert` where supported by your Playwright version. Match the producer's selection and use `--forbid-only` there too. Leave off `--shard`. If selection depends on a custom reporter, use the manual method below. For unsharded jobs, [add `--suite NAME.zip`](NAMED-SUITES.md#generate-a-plan-from-discovery).
+
 ## 1. List the tests independently
 
 Copy [src/inventory.cjs](../src/inventory.cjs) into your Playwright project as `./inventory.cjs` for the commands below. If you downloaded just the Python archive, run this once in the Playwright project to extract its matching reporter. It refuses to overwrite an existing file.

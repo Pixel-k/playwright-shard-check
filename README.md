@@ -38,6 +38,8 @@ Check your own files with `python playwright-shard-check.pyz reports --total 4`.
 
 ## What can slip through?
 
+**On main** · Try [one-command discovery](docs/INVENTORY.md#one-command-discovery), [one plan per named job](docs/NAMED-SUITES.md#generate-a-plan-from-discovery) and [project checks for same-slot swaps](docs/ACTION.md#dynamic-matrices-and-project-names). For [partial reruns](docs/RERUNS.md), the staging example works with the published rc.16 Action.
+
 A numbered ZIP can come from the wrong run or contain the wrong tests. Add the check that matches your risk.
 
 | Risk | Action input |

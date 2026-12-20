@@ -33,7 +33,7 @@ Copy [playwright.yml](examples/playwright.yml) to `.github/workflows/` in an npm
 
 1. Adapt the test command. If you use custom reporters, [add blob to your reporter array](INTEGRATION.md#preserve-existing-reports) and omit `--reporter=blob`.
 2. Set `shardIndex`, `shardTotal` and the checker's `total` together. Give each shard both a unique artifact name and a unique [ZIP filename](https://playwright.dev/docs/test-reporters#blob-reporter) before [flattening downloads](https://github.com/actions/download-artifact#download-multiple-filtered-artifacts-to-the-same-directory).
-3. Rerun all jobs together. The example selects the current attempt only. Partial reruns and [setup jobs](INTEGRATION.md#setup-and-other-unsharded-reports) need an explicit selection policy.
+3. Rerun all jobs together. The example selects the current attempt only. [Partial reruns](RERUNS.md) and [setup jobs](INTEGRATION.md#setup-and-other-unsharded-reports) need an explicit selection policy.
 
 If only failed jobs upload artifacts, a complete set is usually impossible. Check the [producer policy](INTEGRATION.md#producer-checklist) before enabling a gate. For multiple matrices, [validate each group separately](INTEGRATION.md#several-numbered-groups-in-one-merge).
 
@@ -54,6 +54,27 @@ Use your own producer job ID in place of `tests` and your merge step ID in place
 If the step fails without a `complete` value, check that the download directory exists, that you supplied exactly one of `total` and `suite-plan` and that the runner can read every plan file. An empty directory is a valid input and reports missing shards. A missing directory is an input error, including in warning mode.
 
 The summary also shows inventory counts and missing suite counts. One diagnostic can represent several missing IDs. Detailed logs may include names and example IDs. [Keep reports and raw logs private](../SECURITY.md).
+
+## Dynamic matrices and project names
+
+**Development build only.** Use this pin if your planner already emits an array such as `[1,2,3]` or if jobs share a run, config and width but select different Playwright projects. The example expects a `plan` job with a `slots` output. Include it in `needs`. Stage only the Web matrix in `web-reports/`.
+
+~~~yaml
+- uses: Pixel-k/playwright-shard-check@374ff2cde2315cb18b5379c36df8be9706736868 # development build
+  with:
+    folder: web-reports
+    total: ${{ needs.plan.outputs.slots }}
+    github-run: ${{ github.run_id }}
+    expect-project: |
+      wave-*-web
+      root-web
+~~~
+
+Use the full planned array on every attempt, even when only one slot reruns. Supply every integer from 1 through N exactly once. The order can vary. Skip production and merge for a planned zero. A partial list such as `[1,2]` is indistinguishable from a complete two-slot plan until the checker sees a different total in a report. [Stage partial reruns separately](RERUNS.md). The published rc.16 Action accepts a numeric total.
+
+Every project declaring tests in a numbered v2 blob must match one line, including shared setup. Match the whole name with exact case. Only `*` is a wildcard. Empty shards carry no evidence of project identity. Use [inventory](INVENTORY.md) to require particular tests, or a [producer key](INTEGRATION.md#detect-stale-reports) when names overlap. [All 36 controlled swaps](evidence/CROSS-MATRIX-17.md) passed the existing run and config checks and failed with project checks.
+
+For [named jobs](NAMED-SUITES.md#generate-a-plan-from-discovery), pass one plan path per line under `suite-plan`. Use the `projects` map in those plans instead of `expect-project`.
 
 ## Inputs
 

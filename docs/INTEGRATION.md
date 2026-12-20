@@ -28,6 +28,8 @@ Use a fresh copy of the report ZIPs if an earlier merge left extracted files beh
 
 ## Browser families that share a config
 
+If project names distinguish your matrices, [check those names directly](ACTION.md#dynamic-matrices-and-project-names) on the development build. A [real swap trial](evidence/CROSS-MATRIX-17.md) shows why checking the slot, run and config alone can miss a substitution.
+
 [Element Call and JupyterLab](evidence/ELEMENT-JUPYTERLAB.md) both record the same config and GitHub run for multiple families. Download each family into its own directory before flattening. Run discovery with the same project selection as its producers, omitting the shard argument. Use a distinct, fresh output path per family.
 
 ~~~sh
@@ -109,7 +111,7 @@ python playwright-shard-check.pyz reports --total 4 --run-id "${SHARDCHECK_RUN:?
 
 An empty `run-id` disables custom key pinning. Strict mode still compares recognized [GitHub run URLs](FORMAT.md#github-run-identity). Use the workflow-level expression above and verify the value is set. The ID is public metadata. Never put credentials in it. This check compares strings and cannot prevent forged reports.
 
-**Retries matter.** Re-running only failed matrix jobs increments the attempt for those slots. The example deliberately rejects mixtures. Rerun the entire family to require one attempt. If your team intentionally combines attempts, select the desired artifact for each slot explicitly and use a shared run-and-family key without the attempt. You then lose attempt isolation. Test retries inside a single Playwright invocation are independent of GitHub job retries.
+**Retries matter.** For a worked example that keeps the latest execution of each slot, see [dynamic matrices and partial reruns](RERUNS.md). Re-running only failed matrix jobs increments the attempt for those slots. The example deliberately rejects mixtures. Rerun the entire family to require one attempt. If your team intentionally combines attempts, select the desired artifact for each slot explicitly and use a shared run-and-family key without the attempt. You then lose attempt isolation. Test retries inside a single Playwright invocation are independent of GitHub job retries.
 
 ## Named suites without numbered shards
 
