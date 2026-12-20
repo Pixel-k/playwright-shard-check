@@ -2,7 +2,11 @@
 
 Already collecting Playwright blob ZIPs? Install the Action and add one step after downloading the reports. It reads local ZIPs without extracting them and uses no GitHub API calls.
 
-## Install
+## Use the hosted Action
+
+Use `Pixel-k/playwright-shard-check@v0.1.0-rc.15` in a merge job with Bash and Python 3.10+. The [prerelease notes](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.15) include the full commit SHA for pinning. GitHub downloads the Action automatically. No checkout is needed for the checker itself.
+
+## Install a local copy instead
 
 Download `playwright-shard-check-action-0.1.0-rc.15.zip` and verify it against [the release checksums](PRERELEASE.md). From the root of your Playwright project, extract it into a fresh location.
 
@@ -12,14 +16,14 @@ python -m zipfile -e playwright-shard-check-action-0.1.0-rc.15.zip .github/actio
 
 Commit `.github/actions/playwright-shard-check/` with its license and `src` files. The merge job needs a checkout, Bash and Python 3.10+. The Action tries `python` and then `python3`. The small bundle is for the Action only. Use the separate CLI for local checks and inventory discovery.
 
-If using the hosted repository directly, substitute the `uses` line from the **package** job summary in a verified release workflow. It pins the exact producer repository and commit. Review the commit before use. No local Action copy is needed in that case.
+For a local install, replace the `uses` value in the examples below with `./.github/actions/playwright-shard-check`.
 
 ## Keep diagnostics available
 
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: ./.github/actions/playwright-shard-check
+  uses: Pixel-k/playwright-shard-check@v0.1.0-rc.15
   with:
     folder: all-blob-reports
     total: '4'

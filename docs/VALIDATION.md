@@ -2,6 +2,12 @@
 
 For current hosted results, see [Windows and Linux runs](https://github.com/Pixel-k/playwright-shard-check/actions/workflows/check.yml). The results below describe local verification unless a specific hosted run is linked. The [candidate workflow](../.github/workflows/check.yml) makes packaging depend on the [upstream artifact pilot](../.github/workflows/pilot.yml).
 
+## rc.15 · GitHub-hosted Windows and Linux
+
+[Run 50579051959](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50579051959), attempt 1 on commit [bce94a5](https://github.com/Pixel-k/playwright-shard-check/commit/bce94a54c60bc593fb6130fdc70e90c4c57e36b2), passed all 13 applicable jobs. Packaging runs on a version tag or manual dispatch. Python 3.10 and 3.15 each passed 85 tests on Linux and 82 on Windows with three POSIX skips. Playwright 1.44.1, 1.55.0, 1.63.0 and 1.66.1 passed the Linux probes. Windows passed 1.66.1. The Linux replay covered eight pinned layouts, including only the Copilot job from AFFiNE.
+
+Two producers uploaded reports 17346099964 and 17347265412 and inventory bundle 17346941680. Both [Ubuntu 26.04 x64](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50579051959/job/156068071667) and [Windows Server 2025 x64](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50579051959/job/156068071729) verified 57 distinct upstream specs. Both detected the intentionally excluded test using the inventory. The missing-shard error annotation comes from the deliberate blocking control. The following step checks that it failed as intended.
+
 ## rc.15 · Windows and Ubuntu on WSL
 
 The CLI and the Action shell each matched the [141 replay cases](evidence/CI-TRIALS-14.md) per platform after the source move. We repeated the 57-spec pilot, the same-file filtering check and the OpenObserve staging controls. The [native demo](DEMO.md) reproduced 28 passes for both inputs and 14 distinct IDs after the substitution.

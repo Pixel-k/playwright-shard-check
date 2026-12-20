@@ -8,13 +8,12 @@
 
 If you already [merge Playwright blob reports](https://playwright.dev/docs/test-sharding), add this step after download and before `merge-reports`. The basic check needs no new reporter, token or package install.
 
-1. Unzip the [Action bundle](docs/ACTION.md) into `.github/actions/` and commit it. Check out your repository in the merge job. The step below uses that local copy.
-2. Use a fresh, flat folder of ZIPs from one test matrix. Set `total` to the planned number of shards, even if fewer reports arrived.
+Use a fresh, flat folder of ZIPs from one test matrix. Set `total` to the planned number of shards, even if fewer reports arrived. The [prerelease](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.15) includes a commit-pinned snippet and standalone downloads.
 
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: ./.github/actions/playwright-shard-check
+  uses: Pixel-k/playwright-shard-check@v0.1.0-rc.15
   with:
     folder: all-blob-reports
     total: '4'
@@ -23,7 +22,7 @@ If you already [merge Playwright blob reports](https://playwright.dev/docs/test-
 
 **Start with a warning.** Keep your merge step so you can inspect failures. An incomplete set emits a warning, lists affected shards in the job summary and sets `steps.shards.outputs.complete` to `'false'`. To block the merge, remove `warn-only`. Invalid inputs always fail. Keep the original test jobs required.
 
-[Full workflow and outputs](docs/ACTION.md) · [Setup jobs, retries and mixed roots](docs/INTEGRATION.md)
+[Full workflow, local installation and outputs](docs/ACTION.md) · [Setup jobs, retries and mixed roots](docs/INTEGRATION.md)
 
 ## Try it locally
 
