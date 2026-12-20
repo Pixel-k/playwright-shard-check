@@ -2,15 +2,19 @@
 
 For current hosted results, see [Windows and Linux runs](https://github.com/Pixel-k/playwright-shard-check/actions/workflows/check.yml). The results below describe local verification unless a specific hosted run is linked. The [candidate workflow](../.github/workflows/check.yml) makes packaging depend on the [upstream artifact pilot](../.github/workflows/pilot.yml).
 
-## rc.16 · Development checks
+## rc.16 · Hosted and local checks
 
-The current source includes changes after [the published rc.15 prerelease](PRERELEASE.md). The [integration review](evidence/INTEGRATION-REVIEW.md) lists the upstream behavior and the failure cases that matter when upgrading.
+[Tag build 50581411977](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977), attempt 1, passed all 14 jobs on [6cc00e9](https://github.com/Pixel-k/playwright-shard-check/commit/6cc00e9bb5bd69bf00b53c69e872d46da033933f). [Windows](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977/job/156075396950) and [Ubuntu](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581411977/job/156075397108) checked the same two upstream blobs (17347568549 and 17348260369) and inventory bundle (17348240334). We verified all four [public files](PRERELEASE.md) against the packaged artifact (17348260534) and independent local builds.
+
+[Two consumer jobs](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581461724) installed by tag and commit SHA without a checkout. Both accepted the original inventory, identified one excluded ID despite a full set of reports and flagged the renamed duplicate as both a missing and a repeated shard. See [the external project trials](evidence/ADOPTION-16.md) for the limits of structural checks.
+
+The [integration review](evidence/INTEGRATION-REVIEW.md) lists the upstream behavior and the failure cases that matter when upgrading.
 
 The local suite ran 88 tests. Ubuntu on WSL passed all 88. Windows passed 85 and skipped three POSIX checks. The parser matched the reference on 10,000 generated log events on each platform. Playwright 1.44.1, 1.55.0, 1.63.0 and 1.66.1 ran the [real reporter probe](../scripts/compatibility.py) on both platforms. The new checks exercise attachments on a retried test and reject duplicate discovered IDs in both plan formats.
 
 We altered the attachment's test or result ID in a Playwright 1.66.1 report. Strict mode and the native merger rejected both changes. An artificial event moved after its attempt ended failed strict mode even though the merger tolerated it. The default check only reads shard metadata.
 
-The [hosted workflow trial](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50580619341) used the pinned rc.15 Action, four Ubuntu producers and 28 browser-free tests. We omitted the browser install and varied only the staging inputs to the example's merge steps. GitHub stored complete HTML for the original set and partial HTML for both a lost shard and a renamed copy. The empty trial left a stale HTML file in the workspace and uploaded nothing. The four trials used distinct artifact suffixes so they could share a run.
+The [hosted workflow trial](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581664872) used the pinned rc.16 Action, four Ubuntu producers, 28 browser-free tests and four merge scenarios each on Windows and Ubuntu. We omitted the browser install and varied only the staging inputs to the example's merge steps. GitHub stored complete HTML for the original set and partial HTML for both a lost shard and a renamed copy. The empty trial left a stale HTML file in the workspace and uploaded nothing. Each combination of OS and trial used a distinct artifact suffix so all eight merge jobs could share a run.
 
 ## rc.15 · GitHub-hosted Windows and Linux
 

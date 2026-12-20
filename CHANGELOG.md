@@ -1,12 +1,12 @@
 # Release notes
 
-## Unreleased · 0.1.0-rc.16
+## v0.1.0-rc.16 · Inventory collisions and attachment checks
 
 - Inventory discovery rejects duplicate test IDs before emitting a misleading plan. If you use the standalone CLI to export the reporter, export it to a fresh path before replacing your older copy.
 - Strict checks reject attachment events that identify the wrong test or an inactive attempt. Default header checks are unchanged.
 - Action summaries include counts for missing test IDs, suite files and unexpected reports. Invalid input errors use the public input names. Outputs and exit codes are unchanged.
 - The standalone CLI archive now includes the MIT license. The CI jobs exercise the packaged Action on Windows and Linux.
-- The [guides](docs/README.md) cover report selection, single-file verification, focused tests and diagnostic HTML. The example pins the published rc.15 commit, rejects focused tests and uploads HTML only after a successful merge.
+- The [guides](docs/README.md) cover report selection, single-file verification, focused tests and diagnostic HTML. The example pins the published rc.16 commit, rejects focused tests and uploads HTML only after a successful merge.
 
 ## v0.1.0-rc.15 · Smaller Action install and a reproducible merge demo
 

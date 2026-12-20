@@ -1,18 +1,18 @@
-# Playwright Shard Check v0.1.0-rc.15
+# Playwright Shard Check v0.1.0-rc.16
 
 Check the shard numbers inside Playwright blob reports before merging. Start in warning mode to keep partial HTML reports available. The checker needs Python 3.10+. The GitHub Action also uses Bash.
 
-These are the [published rc.15 downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.15). A build from the current default branch may differ. To use the hosted Action, follow the [installation guide](ACTION.md). You do not need to download any files for that option.
+These are the [published rc.16 downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.16). A build from the current default branch may differ. To use the hosted Action, follow the [installation guide](ACTION.md). You do not need to download any files for that option.
 
 ## Verify the downloads
 
-Download only the file you need. Compare its full SHA-256 digest to the matching entry in the [release checksums](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/SHA256SUMS) or this table. The source ZIP below is the versioned distribution. GitHub's automatic source archives have different hashes.
+Download only the file you need. Compare its full SHA-256 digest to the matching entry in the [release checksums](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/SHA256SUMS) or this table. The source ZIP below is the versioned distribution. GitHub's automatic source archives have different hashes.
 
 | Download | Filename | SHA-256 |
 | --- | --- | --- |
-| [CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check.pyz) | `playwright-shard-check.pyz` | `d91e8e23d0749d967f25f8be7b8894312f12e45f5bebf4bf13c745fd255bc904` |
-| [Source and offline demo](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check-0.1.0-rc.15.zip) | `playwright-shard-check-0.1.0-rc.15.zip` | `f9a2b0c1cdf6bcb2da0d98aad3112382623bc6d01a25786fbce34c0116fe1a11` |
-| [Local Action](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check-action-0.1.0-rc.15.zip) | `playwright-shard-check-action-0.1.0-rc.15.zip` | `682707a59410b9f6b5cbbf9b7998c3876a82f1eaf3ed87177afe6ffea2d9d331` |
+| [CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check.pyz) | `playwright-shard-check.pyz` | `02bd0df10e56f6f80cec2d4285c0ac870ae4bb52bd2f37336d24a3b6f680ec25` |
+| [Source and offline demo](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check-0.1.0-rc.16.zip) | `playwright-shard-check-0.1.0-rc.16.zip` | `058bda5c76832b5d268d3cf6d2956665e72126efc2d89436f13d867c6a7d205e` |
+| [Local Action](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check-action-0.1.0-rc.16.zip) | `playwright-shard-check-action-0.1.0-rc.16.zip` | `6404d5201cf3d39c3b6e0f8c944b356c3946b6736cc976b7d384ec2102a2ce77` |
 
 ### One file
 
@@ -38,7 +38,16 @@ foreach ($line in Get-Content -LiteralPath ./SHA256SUMS -ErrorAction Stop) {
 }
 ~~~
 
-A matching hash checks the bytes against the reference you chose. Use a trusted source for that reference. When redistributing the rc.15 CLI, include its [MIT license](../LICENSE). Starting with the rc.16 source, the Python archive also contains the license.
+A matching hash checks the bytes against the reference you chose. Use a trusted source for that reference. The standalone archive contains the [MIT license](../LICENSE).
+
+## Upgrade from rc.15
+
+- **Hosted Action** — Replace the `uses` line with the [rc.16 commit pin](ACTION.md#add-the-check-to-an-existing-workflow). Inputs and outputs are unchanged.
+- **Local Action** — Extract the new bundle to a fresh directory. Review and replace the entire previous Action directory, including the license and `src/`.
+- **CLI** — Replace the old `.pyz` and run `python playwright-shard-check.pyz --version`. Expect `shardcheck 0.1.0-rc.16`.
+- **Discovery reporter** — Updating the merge job alone leaves the old reporter in producer jobs. Run `python playwright-shard-check.pyz --export-reporter inventory-rc16.cjs`, review the new file and replace the old `inventory.cjs`. Regenerate plans. If discovery flags duplicate IDs, [check repeat suffixes and test names](INVENTORY.md#3-interpret-a-mismatch).
+
+The source archive preserves the exact tested commit. Its embedded installation examples point to the previous release. Use the [current workflow example](https://github.com/Pixel-k/playwright-shard-check/blob/main/docs/examples/playwright.yml) for rc.16.
 
 ## Try the checker
 

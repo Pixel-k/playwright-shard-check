@@ -24,10 +24,10 @@ Keep one directory per artifact until you have confirmed which job produced each
 python playwright-shard-check.pyz reports --suite-plan suite-plan.json --json
 ~~~
 
-In the composite Action, omit `total` and supply the plan path. This example assumes you have checked out the vendored Action and staged the ZIPs.
+In the composite Action, omit `total` and supply the plan path. Stage the ZIPs in `reports/` and the independently generated `suite-plan.json` outside that folder.
 
 ~~~yaml
-- uses: ./.github/actions/playwright-shard-check
+- uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
   id: suites
   with:
     folder: reports
@@ -40,7 +40,7 @@ Only set `github-run` if producers record the expected GitHub URL. It cannot sep
 
 ## When browsers run the same files
 
-Add `projects` if the file lists coincide or project identity matters. List the exact Playwright project names for every ZIP, including dependencies that provide tests. The names come from `onProject`, so a browser engine name may differ from the configured project name.
+Add `projects` if the file lists coincide or project identity matters. List the exact Playwright project names for every ZIP, including dependencies that provide tests. The names come from `onProject`, so a browser engine name may differ from the configured project name. In [three real browser matrices](evidence/ADOPTION-16.md#named-jobs), Firefox and WebKit selected identical files. Without project names or distinct planned IDs, those plans were ambiguous. The Action rejects an ambiguous plan even in warning mode.
 
 ~~~json
 {

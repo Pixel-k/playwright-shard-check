@@ -2,6 +2,8 @@
 
 ## Producer checklist
 
+**First confirm that every planned producer uploads a report.** A workflow that saves ZIPs only on failure deliberately creates partial sets. Keep those merges diagnostic, or change the upload policy before enabling a full-set gate. [Tiptap and eShop](evidence/ADOPTION-16.md#numbered-shards) illustrate two different policies. For a dynamic matrix, pass the count selected by the planner. When it schedules zero jobs, skip the check and merge together. Never derive `total` from the downloads.
+
 1. Give every test job a distinct slot and use the same total for the entire family. Keep test jobs required and consider `strategy.fail-fast: false` so a failing test does not cancel the other reporters.
 2. Enable the [blob reporter](https://playwright.dev/docs/test-reporters#blob-reporter). Upload even on test failure with `if: ${{ !cancelled() }}` and set `if-no-files-found: error`. The [pilot workflow](../.github/workflows/pilot.yml) exercises two jobs and a native merge.
 3. Set a unique artifact name **and** a unique internal ZIP filename per shard. Flattening downloads can overwrite identically named files. Use `PLAYWRIGHT_BLOB_OUTPUT_NAME` with a lowercase `.zip` extension.
@@ -34,6 +36,14 @@ python playwright-shard-check.pyz chromium-reports --total 2 --inventory chromiu
 ~~~
 
 This example assumes the Chromium family has two slots and the reporter was exported to the current directory. Check the effective plan before adapting it. For a shared setup dependency, omit `--unique-tests`. A producer key that includes the family name also detects swaps across suites.
+
+### Several numbered groups in one merge
+
+The [rc.16 trials](evidence/ADOPTION-16.md#when-a-same-slot-swap-passes) showed why the same slot number can hide a swap. If the matrix calls its grouping key `layer`, use the same layer value in the producer and its corresponding validation job.
+
+1. Give each producer a unique artifact name, such as `blob-report-react-1`. Download only that layer into an empty directory. A pattern such as `blob-report-react-*` also matches `blob-report-react-strict-1`. Prefer an unambiguous delimiter, for example `blob-react-slot-1` and `blob-react-strict-slot-1`, with a selector of `blob-react-slot-*`.
+2. Check each directory with that layer's own planned total. Pass an [independent inventory](INVENTORY.md) or set `SHARDCHECK_RUN` to `${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.layer }}` in the producer job, record it [in Playwright metadata](#detect-stale-reports), and supply the same expected value as `run-id` in the corresponding check.
+3. If the final HTML combines layers, collect their ZIPs only after checking each group. Preserve globally unique ZIP filenames so flattening does not overwrite a report.
 
 ## Preserve existing reports
 

@@ -4,7 +4,7 @@
 
 Use Python 3.10 or later. On Ubuntu substitute `python3` for `python`. The checker uses the standard library and needs no GitHub token.
 
-1. [Download the standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check.pyz) and [check its SHA-256 digest](PRERELEASE.md#verify-the-downloads).
+1. [Download the standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check.pyz) and [check its SHA-256 digest](PRERELEASE.md#verify-the-downloads).
 2. Run these commands in the directory containing the download.
 
 ~~~sh
@@ -104,4 +104,4 @@ python playwright-shard-check.pyz --help
 
 `--json` writes one object on exits 0 and 1, for example `{"expected": 4, "issues": ["missing shard 2"]}`. Exit 2 writes diagnostics to stderr. Check the exit code before parsing stdout. In named mode, `expected` counts planned ZIPs. In numbered mode it counts numbered slots, excluding any required setup companions. Issue wording may change. A single invalid ZIP can produce several diagnostics, including a missing slot.
 
-Run `--version` or `--help` separately from a check. Place `--` immediately before a directory whose name starts with a dash. Conflicting repeated values for a single option exit 2. Repeat `--unsharded` for distinct required ZIPs. Use exactly one of `--total` (1–1024), `--suite-plan` or `--workflow`. The latter is a text shortcut for one pair of adjacent, equally indented literal arrays such as `shardIndex: [1, 2]` and `shardTotal: [2]`. `shard` also works in place of `shardIndex`. The shortcut rejects ordinary sibling `include` and `exclude` entries. It does not parse YAML or resolve expressions, conditions or overrides. Use the effective job count for production gates.
+Run `--version` or `--help` separately from a check. Place `--` immediately before a directory whose name starts with a dash. Conflicting repeated values for a single option exit 2. Repeat `--unsharded` for distinct required ZIPs. Use exactly one of `--total` (1–1024), `--suite-plan` or `--workflow`. The latter is a text shortcut for one pair of adjacent, equally indented literal arrays such as `shardIndex: [1, 2]` and `shardTotal: [2]`. `shard` also works in place of `shardIndex`. The shortcut rejects ordinary sibling `include` and `exclude` entries. It does not parse YAML or resolve expressions, conditions or overrides. Use the effective job count for production gates. For example, [only one of three sampled workflows](evidence/ADOPTION-16.md#numbered-shards) used the exact array shape the shortcut recognizes. If your planner selects zero jobs, skip the checker and merge together.

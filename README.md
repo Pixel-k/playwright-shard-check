@@ -13,7 +13,7 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: Pixel-k/playwright-shard-check@dfd6b3d56d3b00937f1a841a24ff4848764f314c # v0.1.0-rc.15
+  uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
   with:
     folder: all-blob-reports
     total: '4'
@@ -22,11 +22,11 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 
 **Start with a warning.** An incomplete set emits a warning and sets `steps.shards.outputs.complete` to `'false'`. The [example workflow](docs/examples/playwright.yml) labels diagnostic HTML as partial and skips empty merges. To block the merge, remove `warn-only`. Invalid inputs still fail. Keep the original test jobs required.
 
-[Action inputs and outputs](docs/ACTION.md) · [Guides and troubleshooting](docs/README.md) · [Hosted Windows and Linux checks](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50579366490)
+[Action inputs and outputs](docs/ACTION.md) · [Guides and troubleshooting](docs/README.md) · [Hosted Windows and Linux checks](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581461724)
 
 ## Try it locally
 
-Download the [standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check.pyz), [verify it](docs/PRERELEASE.md#verify-the-downloads) and run the offline demo with Python 3.10+ (`python3` on some systems).
+Download the [standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check.pyz), [verify it](docs/PRERELEASE.md#verify-the-downloads) and run the offline demo with Python 3.10+ (`python3` on some systems).
 
 ~~~sh
 python playwright-shard-check.pyz --demo
@@ -34,7 +34,7 @@ python playwright-shard-check.pyz --demo
 
 Check your own files with `python playwright-shard-check.pyz reports --total 4`. From a source checkout, substitute `src/shardcheck.py` for the archive. The [CLI](docs/CLI.md) uses only the Python standard library.
 
-[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.15) · [Validation results](docs/VALIDATION.md)
+[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.16) · [Validation results](docs/VALIDATION.md)
 
 ## What can slip through?
 

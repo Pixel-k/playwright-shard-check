@@ -51,7 +51,7 @@ For source use `python src/shardcheck.py` instead. Add `--json` for machine outp
 
 ## 3. Interpret a mismatch
 
-If discovery reports **duplicate test IDs**, rename ambiguous tests or projects and rerun discovery and the producers. With two tests titled `case` and `case (repeat:1)`, Playwright's `--repeat-each=2` can assign four cases only three distinct IDs. An omitted execution can then go undetected even with `--unique-tests`. The reporter built from rc.16 source rejects that selection before writing a plan. With rc.15, check the plan for duplicates before relying on it. Retries of the same case during execution remain valid.
+If discovery reports **duplicate test IDs**, rename ambiguous tests or projects and rerun discovery and the producers. With two tests titled `case` and `case (repeat:1)`, Playwright's `--repeat-each=2` can assign four cases only three distinct IDs. An omitted execution can then go undetected even with `--unique-tests`. The rc.16 reporter rejects that selection before writing a plan. When [upgrading](PRERELEASE.md#upgrade-from-rc15), replace the reporter in the producer project too. Retries of the same case during execution remain valid.
 
 | Observation | Likely explanations |
 | --- | --- |

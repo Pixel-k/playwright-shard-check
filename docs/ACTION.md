@@ -9,14 +9,14 @@ Use a fresh, flat folder of ZIPs from one test matrix. Set `total` from the plan
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: Pixel-k/playwright-shard-check@dfd6b3d56d3b00937f1a841a24ff4848764f314c # v0.1.0-rc.15
+  uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
   with:
     folder: all-blob-reports
     total: '4'
     warn-only: 'true'
 ~~~
 
-Here is what to expect with that step and the [complete example workflow](examples/playwright.yml). [See the four hosted trials](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50580619341). The HTML label describes the report set. A complete set can contain failed tests.
+Here is what to expect with that step and the [complete example workflow](examples/playwright.yml). [See the four hosted trials](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581664872). The HTML label describes the report set. A complete set can contain failed tests.
 
 | Reports received | `complete` | `issue-count` | HTML if the merge succeeds |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Here is what to expect with that step and the [complete example workflow](exampl
 | Shards 1, 1, 3, 4 | `false` | 2 | Partial |
 | Empty directory | `false` | 4 | Merge skipped |
 
-Try the third case on a disposable copy. Replace shard 2 with a copy of shard 1 under the original second filename. Look for **Missing shard 2. Duplicate shard 1.** in the job summary. [Hosted Windows and Linux example](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50579366490).
+Try the third case on a disposable copy. Replace shard 2 with a copy of shard 1 under the original second filename. Look for **Missing shard 2. Duplicate shard 1.** in the job summary. [Hosted Windows and Linux example](https://github.com/Pixel-k/playwright-shard-check/actions/runs/50581461724).
 
 ## Start from the complete workflow
 
@@ -34,6 +34,8 @@ Copy [playwright.yml](examples/playwright.yml) to `.github/workflows/` in an npm
 1. Adapt the test command. If you use custom reporters, [add blob to your reporter array](INTEGRATION.md#preserve-existing-reports) and omit `--reporter=blob`.
 2. Set `shardIndex`, `shardTotal` and the checker's `total` together. Give each shard both a unique artifact name and a unique [ZIP filename](https://playwright.dev/docs/test-reporters#blob-reporter) before [flattening downloads](https://github.com/actions/download-artifact#download-multiple-filtered-artifacts-to-the-same-directory).
 3. Rerun all jobs together. The example selects the current attempt only. Partial reruns and [setup jobs](INTEGRATION.md#setup-and-other-unsharded-reports) need an explicit selection policy.
+
+If only failed jobs upload artifacts, a complete set is usually impossible. Check the [producer policy](INTEGRATION.md#producer-checklist) before enabling a gate. For multiple matrices, [validate each group separately](INTEGRATION.md#several-numbered-groups-in-one-merge).
 
 Keep the producer jobs required. Warning mode leaves the merge available for diagnostics. A malformed ZIP can still fail Playwright's native merge. The example uploads HTML only after a successful merge.
 
@@ -51,7 +53,7 @@ Use your own producer job ID in place of `tests` and your merge step ID in place
 
 If the step fails without a `complete` value, check that the download directory exists, that you supplied exactly one of `total` and `suite-plan` and that the runner can read every plan file. An empty directory is a valid input and reports missing shards. A missing directory is an input error, including in warning mode.
 
-The rc.16 source also shows inventory counts and missing suite counts in the summary. One diagnostic can represent several missing IDs. Detailed logs may include names and example IDs. [Keep reports and raw logs private](../SECURITY.md).
+The summary also shows inventory counts and missing suite counts. One diagnostic can represent several missing IDs. Detailed logs may include names and example IDs. [Keep reports and raw logs private](../SECURITY.md).
 
 ## Inputs
 
@@ -82,10 +84,10 @@ Invalid input or an unavailable directory always fails and may leave outputs uns
 
 ## Install a local copy instead
 
-Download the [Action bundle](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.15/playwright-shard-check-action-0.1.0-rc.15.zip) and [verify the checksums](PRERELEASE.md#verify-the-downloads). From the root of your project, extract it into a fresh location.
+Download the [Action bundle](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check-action-0.1.0-rc.16.zip) and [verify the checksums](PRERELEASE.md#verify-the-downloads). From the root of your project, extract it into a fresh location.
 
 ~~~sh
-python -m zipfile -e playwright-shard-check-action-0.1.0-rc.15.zip .github/actions
+python -m zipfile -e playwright-shard-check-action-0.1.0-rc.16.zip .github/actions
 ~~~
 
 Commit `.github/actions/playwright-shard-check/` including its license and `src` files. Check out the repository before running the step and replace its `uses` value with `./.github/actions/playwright-shard-check`. The bundle contains only the Action. Download the [CLI](CLI.md) separately for local checks and inventory discovery.

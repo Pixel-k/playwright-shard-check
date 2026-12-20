@@ -1,6 +1,6 @@
 # Playwright Shard Check guides
 
-Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [standalone CLI](CLI.md). For published behavior, use the [guides at the release tag](https://github.com/Pixel-k/playwright-shard-check/tree/v0.1.0-rc.15/docs). The default branch can include unreleased changes.
+Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [standalone CLI](CLI.md). [Using rc.16 or upgrading from rc.15?](PRERELEASE.md) Check the download hashes and replace the discovery reporter if your producer jobs use one.
 
 ## Which reports are you merging?
 
@@ -25,6 +25,6 @@ Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [s
 
 - [Report format and limits](FORMAT.md) and [safe operation](../SECURITY.md)
 - [Downloads and verification](PRERELEASE.md) and [changelog](../CHANGELOG.md)
-- [Hosted and local validation](VALIDATION.md) and [integration examples](evidence/CI-TRIALS-14.md)
+- [Hosted and local validation](VALIDATION.md) and [rc.16 trials on 11 GitHub projects](evidence/ADOPTION-16.md)
 - [What to recheck after upgrading Playwright or GitHub Actions](evidence/INTEGRATION-REVIEW.md)
 - [Contributing](../CONTRIBUTING.md) and [reporting a problem](https://github.com/Pixel-k/playwright-shard-check/issues/new?template=validation.md)
