@@ -6,7 +6,7 @@ In the [Ubuntu experiment](evidence/INVENTORY-LINUX.md), just one producer exclu
 
 ## One-command discovery
 
-**Development build only.** Run `python build.py` in [this checker checkout](https://github.com/Pixel-k/playwright-shard-check/tree/374ff2cde2315cb18b5379c36df8be9706736868). Copy `dist/playwright-shard-check.pyz` to the root of your **trusted** Playwright project. Install its normal dependencies first. For the published rc.16 archive, use the [reporter instructions](#1-list-the-tests-independently).
+[Download and verify the rc.17 CLI](PRERELEASE.md#verify-the-downloads). Run it from the same **trusted** Playwright project directory as the producer. Install the project's normal dependencies first. You can keep the CLI outside the project and use its absolute path.
 
 ~~~sh
 python playwright-shard-check.pyz --discover plan.json -- --project=chromium
@@ -19,6 +19,8 @@ Omit `-- --project=chromium` to list the default selection. The first command in
 After `--` you can pass file filters, `--config`, `--project`, `--grep`, `--grep-invert`, `--repeat-each`, `--no-deps`, `--test-list` and `--test-list-invert` where supported by your Playwright version. Match the producer's selection and use `--forbid-only` there too. Leave off `--shard`. If selection depends on a custom reporter, use the manual method below. For unsharded jobs, [add `--suite NAME.zip`](NAMED-SUITES.md#generate-a-plan-from-discovery).
 
 ## 1. List the tests independently
+
+For custom selection logic, use this manual alternative. If you used `--discover`, skip to [checking the reports](#2-check-before-merging).
 
 Copy [src/inventory.cjs](../src/inventory.cjs) into your Playwright project as `./inventory.cjs` for the commands below. If you downloaded just the Python archive, run this once in the Playwright project to extract its matching reporter. It refuses to overwrite an existing file.
 
@@ -65,7 +67,7 @@ For source use `python src/shardcheck.py` instead. Add `--json` for machine outp
 
 ## 3. Interpret a mismatch
 
-If discovery reports **duplicate test IDs**, rename ambiguous tests or projects and rerun discovery and the producers. With two tests titled `case` and `case (repeat:1)`, Playwright's `--repeat-each=2` can assign four cases only three distinct IDs. An omitted execution can then go undetected even with `--unique-tests`. The rc.16 reporter rejects that selection before writing a plan. When [upgrading](PRERELEASE.md#upgrade-from-rc15), replace the reporter in the producer project too. Retries of the same case during execution remain valid.
+If discovery reports **duplicate test IDs**, rename ambiguous tests or projects and rerun discovery and the producers. With two tests titled `case` and `case (repeat:1)`, Playwright's `--repeat-each=2` can assign four cases only three distinct IDs. An omitted execution can then go undetected even with `--unique-tests`. The reporter rejects that selection before writing a plan. When [upgrading](PRERELEASE.md#upgrade-from-rc16), replace the reporter in the producer project too. Retries of the same case during execution remain valid.
 
 | Observation | Likely explanations |
 | --- | --- |

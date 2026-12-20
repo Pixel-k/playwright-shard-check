@@ -23,6 +23,7 @@ def latest_jobs(pages, total, run, current):
         raise ValueError("incomplete or overlapping history; fetch all pages again")
     latest = {}
     seen = set()
+    executed = set()
     for job in sorted(jobs, key=lambda row: row["run_attempt"]):
         attempt = job["run_attempt"]
         if job["run_id"] != run or type(attempt) is not int or not 1 <= attempt <= current:
@@ -54,10 +55,11 @@ def latest_jobs(pages, total, run, current):
             ):
                 raise ValueError("cannot confirm carried job; rerun the whole matrix")
             continue
+        executed.add(artifact)
         latest[slot] = job
     if len(latest) != total or not any(job["run_attempt"] == current for job in jobs):
         raise ValueError("missing planned jobs or stale history; check job names and pagination")
-    return {slot: job["run_attempt"] for slot, job in latest.items()}, seen
+    return {slot: job["run_attempt"] for slot, job in latest.items()}, executed
 
 
 def stage(args):

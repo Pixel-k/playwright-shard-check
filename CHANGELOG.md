@@ -1,10 +1,10 @@
 # Release notes
 
-## Unreleased · 0.1.0-rc.17
+## v0.1.0-rc.17 · Discovery, project checks and partial reruns
 
 - Generate a [numbered inventory](docs/INVENTORY.md#one-command-discovery) or [named suite plan](docs/NAMED-SUITES.md#generate-a-plan-from-discovery) with `--discover` in a trusted checkout. Named discovery includes project names when available. Pass separate plan files directly to the CLI or Action.
 - Use `--expect-project` or `expect-project` to reject [same-slot swaps](docs/evidence/CROSS-MATRIX-17.md) across differently named projects sharing a run and config.
-- Supply a full JSON shard index array as `total`. The [partial rerun example](docs/RERUNS.md) uses GitHub job history to avoid stale reports when a new upload is missing. The example also works with rc.16 and a numeric total.
+- Supply a full JSON shard index array as `total`. The [partial rerun example](docs/RERUNS.md) uses GitHub job history to avoid stale reports when a new upload is missing. Staging rejects uploads attributed to a copied job that did not execute again.
 
 ## v0.1.0-rc.16 · Inventory collisions and attachment checks
 

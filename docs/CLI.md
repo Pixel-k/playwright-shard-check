@@ -4,7 +4,7 @@
 
 Use Python 3.10 or later. On Ubuntu substitute `python3` for `python`. The checker uses the standard library and needs no GitHub token.
 
-1. [Download the standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check.pyz) and [check its SHA-256 digest](PRERELEASE.md#verify-the-downloads).
+1. [Download the standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check.pyz) and [check its SHA-256 digest](PRERELEASE.md#verify-the-downloads).
 2. Run these commands in the directory containing the download.
 
 ~~~sh
@@ -16,9 +16,9 @@ The offline demo intentionally produces a duplicate, a missing shard and a missi
 
 From a source checkout use `python src/shardcheck.py` with the same flags. To build your own standalone archive, run `python build.py` and use `python dist/playwright-shard-check.pyz`.
 
-## Development options
+## Common selections
 
-Build from [the development checkout](https://github.com/Pixel-k/playwright-shard-check/tree/374ff2cde2315cb18b5379c36df8be9706736868) for these additions. They are absent from the published rc.16 download.
+Use these options after `python playwright-shard-check.pyz`. Run discovery separately from the report check.
 
 | Task | Command or option |
 | --- | --- |
@@ -64,17 +64,15 @@ A failed or empty test job can write a complete report. Keep the producer jobs r
 
 All four shards passed in a [real Playwright run](evidence/INVENTORY-LINUX.md), but one had excluded a test. The merge showed 56 passes. The independent inventory caught the missing 57th test.
 
-In a trusted checkout, generate the [test plan](INVENTORY.md) independently, using the same selectors as the producers. Run discovery without sharding. Export the reporter only once. Existing files are never overwritten.
+Run [discovery](INVENTORY.md#one-command-discovery) without sharding in a trusted checkout. Match the selections used by the producers. Stop if discovery fails. Existing plans are never overwritten.
 
-```bash
-set -e
-python playwright-shard-check.pyz --export-reporter inventory.cjs
-SHARDCHECK_INVENTORY=plan.json npx --no-install playwright test --forbid-only --list --reporter=./inventory.cjs
-# Run the planned shards and collect their ZIPs in reports/ before this step.
+~~~sh
+python playwright-shard-check.pyz --discover plan.json
+# Collect all four shard ZIPs in reports/ before checking
 python playwright-shard-check.pyz reports --total 4 --inventory plan.json
-```
+~~~
 
-The example assumes the matching ZIPs are already in `reports`. See [setup, PowerShell, CI, and ID lookup](INVENTORY.md) to extract the bundled reporter and check a fresh run. Skipped or failed outcomes count as reported. Keep producer jobs required.
+Skipped or failed outcomes count as reported. Keep producer jobs required. For custom filtering reporters, see [manual setup and ID lookup](INVENTORY.md#1-list-the-tests-independently).
 
 **Can a full inventory still hide duplicate work?** In a [side-by-side comparison](evidence/COMPARISON.md), Playwright reported five passes for four planned tests. All four were present. Adding `--unique-tests` identified the extra execution on shards 1 and 2. Use the Action input `unique-tests: 'true'` with `inventory` for the same check.
 
@@ -115,4 +113,4 @@ python playwright-shard-check.pyz --help
 
 `--json` writes one object on exits 0 and 1, for example `{"expected": 4, "issues": ["missing shard 2"]}`. Exit 2 writes diagnostics to stderr. Check the exit code before parsing stdout. In named mode, `expected` counts planned ZIPs. In numbered mode it counts numbered slots, excluding any required setup companions. Issue wording may change. A single invalid ZIP can produce several diagnostics, including a missing slot.
 
-Run `--version` or `--help` separately from a check. Place `--` immediately before a directory whose name starts with a dash. Conflicting repeated values for a single option exit 2. Repeat `--unsharded` for distinct required ZIPs. Use exactly one of `--total` (1–1024), `--suite-plan` or `--workflow`. The latter is a text shortcut for one pair of adjacent, equally indented literal arrays such as `shardIndex: [1, 2]` and `shardTotal: [2]`. `shard` also works in place of `shardIndex`. The shortcut rejects ordinary sibling `include` and `exclude` entries. It does not parse YAML or resolve expressions, conditions or overrides. Use the effective job count for production gates. For example, [only one of three sampled workflows](evidence/ADOPTION-16.md#numbered-shards) used the exact array shape the shortcut recognizes. If your planner selects zero jobs, skip the checker and merge together.
+Run `--version` or `--help` separately from a check. Place `--` immediately before a directory whose name starts with a dash. Conflicting repeated values for a single option exit 2. Repeat `--unsharded` for distinct required ZIPs. Use exactly one of `--total` (count from 1 to 1024 or the complete JSON index array), `--suite-plan` or `--workflow`. The latter is a text shortcut for one pair of adjacent, equally indented literal arrays such as `shardIndex: [1, 2]` and `shardTotal: [2]`. `shard` also works in place of `shardIndex`. The shortcut rejects ordinary sibling `include` and `exclude` entries. It does not parse YAML or resolve expressions, conditions or overrides. Use the effective job count for production gates. For example, [only one of three sampled workflows](evidence/ADOPTION-16.md#numbered-shards) used the exact array shape the shortcut recognizes. If your planner selects zero jobs, skip the checker and merge together.

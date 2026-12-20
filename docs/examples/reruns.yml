@@ -108,10 +108,10 @@ jobs:
             --downloads downloaded --output all-blob-reports
       - name: Check Playwright reports
         id: shards
-        uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
+        uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
         with:
           folder: all-blob-reports
-          total: ${{ needs.plan.outputs.total }}
+          total: ${{ needs.plan.outputs.slots }}
           github-run: ${{ github.run_id }}
           warn-only: 'true'
       - name: Merge available reports for diagnosis

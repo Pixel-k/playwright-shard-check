@@ -2,7 +2,7 @@
 
 For current hosted results, see [Windows and Linux runs](https://github.com/Pixel-k/playwright-shard-check/actions/workflows/check.yml). The results below describe local verification unless a specific hosted run is linked. The [candidate workflow](../.github/workflows/check.yml) makes packaging depend on the [upstream artifact pilot](../.github/workflows/pilot.yml).
 
-## Development build · Windows and Linux
+## rc.17 · Windows and Linux
 
 - The [project matrix trial](evidence/CROSS-MATRIX-17.md) used original reports from six groups, with 36 controlled substitutions per interface and operating system.
 - In [four named workflow layouts](evidence/ADOPTION-16.md#named-jobs), we recreated the file selectors and projects with temporary tests. Generated file and project sets matched all 13 upstream reports. We excluded the synthetic IDs from this comparison. The [upstream pilot](../.github/workflows/pilot.yml) separately checks actual Playwright IDs with independent discovery.

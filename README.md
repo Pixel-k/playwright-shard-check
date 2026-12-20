@@ -13,7 +13,7 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 ~~~yaml
 - name: Check Playwright reports
   id: shards
-  uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
+  uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
   with:
     folder: all-blob-reports
     total: '4'
@@ -26,19 +26,17 @@ Download one matrix into a fresh, flat folder with a distinct ZIP filename per s
 
 ## Try it locally
 
-Download the [standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.16/playwright-shard-check.pyz), [verify it](docs/PRERELEASE.md#verify-the-downloads) and run the offline demo with Python 3.10+ (`python3` on some systems).
+Download the [standalone CLI](https://github.com/Pixel-k/playwright-shard-check/releases/download/v0.1.0-rc.17/playwright-shard-check.pyz), [verify it](docs/PRERELEASE.md#verify-the-downloads) and run the offline demo with Python 3.10+ (`python3` on some systems).
 
 ~~~sh
 python playwright-shard-check.pyz --demo
 ~~~
 
-Check your own files with `python playwright-shard-check.pyz reports --total 4`. From a source checkout, substitute `src/shardcheck.py` for the archive. The [CLI](docs/CLI.md) uses only the Python standard library.
+Check your own files with `python playwright-shard-check.pyz reports --total 4`. From a source checkout, substitute `src/shardcheck.py` for the archive. Report checks use only the Python standard library. Optional [discovery](docs/INVENTORY.md#one-command-discovery) runs your installed Playwright in a trusted checkout.
 
-[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.16) · [Validation results](docs/VALIDATION.md)
+[Interactive walkthrough and native demo](docs/DEMO.md) · [Prerelease downloads](https://github.com/Pixel-k/playwright-shard-check/releases/tag/v0.1.0-rc.17) · [Validation results](docs/VALIDATION.md)
 
 ## What can slip through?
-
-**On main** · Try [one-command discovery](docs/INVENTORY.md#one-command-discovery), [one plan per named job](docs/NAMED-SUITES.md#generate-a-plan-from-discovery) and [project checks for same-slot swaps](docs/ACTION.md#dynamic-matrices-and-project-names). For [partial reruns](docs/RERUNS.md), the staging example works with the published rc.16 Action.
 
 A numbered ZIP can come from the wrong run or contain the wrong tests. Add the check that matches your risk.
 
@@ -46,8 +44,10 @@ A numbered ZIP can come from the wrong run or contain the wrong tests. Add the c
 | --- | --- |
 | Truncated event stream | `strict: 'true'` |
 | Entire set from an old run | [`github-run`](docs/INTEGRATION.md#use-metadata-already-in-the-zip) |
-| One job silently excluded tests | [`inventory`](docs/INVENTORY.md) from independent discovery |
-| Jobs split by browser, feature or file without `--shard` | [`suite-plan`](docs/NAMED-SUITES.md) with optional IDs per ZIP |
+| Same shard number from the wrong browser or matrix | [`expect-project`](docs/ACTION.md#dynamic-matrices-and-project-names) for distinct project names |
+| One job silently excluded tests | [`inventory`](docs/INVENTORY.md#one-command-discovery) from `--discover plan.json` |
+| Only some shards reran | [Stage the latest execution per slot](docs/RERUNS.md) before checking |
+| Jobs split by browser, feature or file without `--shard` | [`suite-plan`](docs/NAMED-SUITES.md#generate-a-plan-from-discovery) with one plan per job |
 
 Completeness and test success are separate. The checker cannot recover lost uploads, repair JSON exports or authenticate artifacts. [Reader limits](docs/FORMAT.md) · [Safe use](SECURITY.md)
 

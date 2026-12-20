@@ -140,3 +140,13 @@ class RerunTests(unittest.TestCase):
         result = self.stage()
         self.assertEqual(result.returncode, 2)
         self.assertFalse(self.output.exists())
+
+    def test_a_carried_job_cannot_authorize_a_new_upload(self):
+        self.jobs.append(
+            {**self.jobs[0], "id": 4, "run_attempt": 2, "created_at": "2026-12-20T04:50:19Z"}
+        )
+        self.upload(1, 2)
+        result = self.stage()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unexpected artifact", result.stderr)
+        self.assertFalse(self.output.exists())

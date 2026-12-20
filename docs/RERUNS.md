@@ -4,7 +4,7 @@ Use the [simple workflow](examples/playwright.yml) when the whole matrix reruns 
 
 ## Install
 
-1. Copy [reruns.yml](examples/reruns.yml) to `.github/workflows/reruns.yml` and [stage-reruns.py](examples/stage-reruns.py) to `.github/scripts/stage-reruns.py`. The workflow assumes a trusted checkout, an npm lockfile and a local Playwright installation. It uses the published rc.16 Action.
+1. Copy [reruns.yml](examples/reruns.yml) to `.github/workflows/reruns.yml` and [stage-reruns.py](examples/stage-reruns.py) to `.github/scripts/stage-reruns.py`. The workflow assumes a trusted checkout, an npm lockfile and a local Playwright installation. It passes the same complete index array to the producer matrix and the rc.17 Action.
 2. Adapt the test command. If you use custom reporters, [preserve them](INTEGRATION.md#preserve-existing-reports). Keep test jobs required. Every scheduled shard must upload one ZIP even on test failure.
 3. After the workflow reaches the default branch, [run it manually](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) with two shards. Inspect the staging log and HTML label. Try rerunning just one producer, then try a new run with zero planned jobs.
 
@@ -18,9 +18,13 @@ A [real eShop planner](https://github.com/rrodriguez25/eshop-playwright-tests/bl
 | --- | --- | --- |
 | 0 | Skip before expansion | Skip the check and merge |
 | 1 | `[1]` and `--shard=1/1` | Check one expected slot |
-| 2 to 256 | `[1, 2, …, N]` | Use the same numeric `total` for staging and validation |
+| 2 to 256 | `[1, 2, …, N]` | Use the count for staging and the full array or count for validation |
 
 [GitHub checks the job condition before expanding the matrix](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idif). A planned zero differs from scheduling four jobs and receiving no reports. The latter is an incomplete run. The 256 limit comes from [GitHub's matrix size](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrix).
+
+## Migrate a workflow that overwrites artifacts
+
+If your [upload uses a fixed per-slot name](https://github.com/gmx-io/gmx-interface/blob/baaeb14d01fa700de0550928d34f831b9cc1a113/.github/workflows/release-regression.yml#L196-L204), change the producer first. Give each upload a new artifact name such as `blob-report-2-attempt-3` and remove `overwrite: true`. Keep the ZIP inside it named `report-2.zip`. A failed retry can leave the prior upload intact. The helper needs distinct artifact names to tell them apart. Use a fresh run after migrating.
 
 ## How reports are selected
 
@@ -37,7 +41,7 @@ Suppose two slots ran in attempt 1 and only slot 2 reruns in attempt 2.
 The helper reads [jobs from all attempts](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run) with `filter=all`. It expects the array of pages produced by `gh api --paginate --slurp`. It chooses a slot's latest execution **before** looking for uploads.
 
 - Reserve the displayed job name `Playwright tests I / N` for slot I of N. A reusable workflow may prefix a caller name, which requires adapting the matcher. Name each artifact `blob-report-I-attempt-A`. Keep downloads separate with `merge-multiple: false` and use unique internal ZIP filenames.
-- GitHub may issue a new job ID for an earlier execution. In observed runs the copy completed before its new record was created. The helper reuses the prior execution only when start time, finish time, runner ID, conclusion and steps match the previous record. This is observed API behavior. GitHub provides no explicit origin field in those records. A copy without corroboration fails staging. If the history, width or naming is ambiguous, start a fresh run.
+- GitHub may issue a new job ID for an earlier execution. In observed runs the copy completed before its new record was created. The helper reuses the prior execution only when start time, finish time, runner ID, conclusion and steps match the previous record. This is observed API behavior. GitHub provides no explicit origin field in those records. A copy without corroboration fails staging. An upload attributed to a copied job also fails because that job did not execute again. If the history, width or naming is ambiguous, start a fresh run.
 - A missing upload or expired earlier report leaves a gap. Keep warning mode for diagnostic HTML, or remove `warn-only` to block the merge. Never ignore a staging error. Stage to a new directory for each job.
 - Keep any `metadata.shardcheckRun` key constant across attempts of one run and family. An attempt-specific key intentionally rejects mixed attempts. A ZIP containing only previously failed tests cannot replace its full slot. Use an [independent inventory](INVENTORY.md) and rerun the full selection for that slot.
 

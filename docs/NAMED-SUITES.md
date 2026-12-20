@@ -27,7 +27,7 @@ python playwright-shard-check.pyz reports --suite-plan suite-plan.json --json
 In the composite Action, omit `total` and supply the plan path. Stage the ZIPs in `reports/` and the independently generated `suite-plan.json` outside that folder.
 
 ~~~yaml
-- uses: Pixel-k/playwright-shard-check@6cc00e9bb5bd69bf00b53c69e872d46da033933f # v0.1.0-rc.16
+- uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
   id: suites
   with:
     folder: reports
@@ -76,7 +76,7 @@ Each ZIP must declare exactly its planned IDs. Each must have a completed attemp
 
 Use the same revision, Playwright version, configuration, project selection, dependencies and filters as the producer. Run [`test --list`](https://playwright.dev/docs/test-cli) separately before execution. Do this in a trusted producer environment because discovery loads test code. Record the intended selection before any retry narrows it. Use [`--forbid-only` during discovery and execution](INVENTORY.md#1-list-the-tests-independently) to reject accidental focus.
 
-**Development build.** [Build the CLI](INVENTORY.md#one-command-discovery) and run one command per planned job. These examples select two pairs of tests in [the same Playwright source file](https://github.com/microsoft/playwright/blob/cf55fb55de0fd7bfab5d663892a4676229857f9e/tests/library/events/add-listeners.spec.ts). Replace the filters with your own. Require each command to succeed.
+[Download the CLI](PRERELEASE.md#verify-the-downloads) and run one command per planned job. These examples select two pairs of tests in [the same Playwright source file](https://github.com/microsoft/playwright/blob/cf55fb55de0fd7bfab5d663892a4676229857f9e/tests/library/events/add-listeners.spec.ts). Replace the filters with your own. Require each command to succeed.
 
 ~~~sh
 python playwright-shard-check.pyz --discover east.json --suite east.zip -- add-listeners.spec.ts --grep 'EE-00[45]'
@@ -90,7 +90,7 @@ python playwright-shard-check.pyz reports --suite-plan east.json --suite-plan we
 ~~~
 
 ~~~yaml
-- uses: Pixel-k/playwright-shard-check@374ff2cde2315cb18b5379c36df8be9706736868 # development build
+- uses: Pixel-k/playwright-shard-check@v0.1.0-rc.17
   with:
     folder: reports
     suite-plan: |
@@ -100,7 +100,7 @@ python playwright-shard-check.pyz reports --suite-plan east.json --suite-plan we
 
 Discovery records files and IDs. It also records project names when every selected project with files has a name, including dependencies. Unnamed projects omit the entire `projects` map. For consistent checks, all fragments must supply the same optional maps. Give projects names in the Playwright config if only some fragments include `projects`. See the [OpenMetadata dependency example](evidence/OPENMETADATA.md).
 
-**Published rc.16.** Supply one combined file as shown [above](#check-individual-tests). To generate a single job with the [exported reporter](INVENTORY.md#1-list-the-tests-independently), set `SHARDCHECK_SUITE=east.zip` and `SHARDCHECK_INVENTORY=east.json` for that job's listing. The [rc.16 example](https://github.com/Pixel-k/playwright-shard-check/blob/v0.1.0-rc.16/docs/NAMED-SUITES.md#generate-a-plan-from-discovery) includes a manual join for multiple jobs.
+**Monorepos.** Run each discovery command in its producer's working directory. Use an absolute path to the CLI and a different, pre-created output directory per job. Collect those plans outside the report folder. Include dependency projects even when they use the same setup file. For instance, [MicroCloud Cluster Manager](https://github.com/canonical/microcloud-cluster-manager/blob/0c0dd5b3f3dd0f86ed278040193e9ef87c3e26b4/.github/workflows/pr.yaml#L257-L309) runs from `ui/`. Let Playwright discover generated titles and parameterized cases. Parsing test names directly from the source can miss them. For a custom filtering reporter, [export the reporter](INVENTORY.md#1-list-the-tests-independently) and set `SHARDCHECK_SUITE=east.zip` and `SHARDCHECK_INVENTORY=east.json` during listing.
 
 ## Scope and limits
 

@@ -1,13 +1,13 @@
 # Playwright Shard Check guides
 
-Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [standalone CLI](CLI.md). [Using rc.16 or upgrading from rc.15?](PRERELEASE.md) Check the download hashes and replace the discovery reporter if your producer jobs use one.
+Start with the [offline demo](DEMO.md), the [GitHub Action](ACTION.md) or the [standalone CLI](CLI.md). [Using rc.17 or upgrading from rc.16?](PRERELEASE.md) Check the download hashes and replace the discovery reporter if your producer jobs use one.
 
 ## Which reports are you merging?
 
 | Your pipeline | What to supply |
 | --- | --- |
 | A planner sets the shard count or some jobs rerun separately | [Dynamic matrices and partial reruns](RERUNS.md). |
-| Same slot and config across multiple matrices | [Match project names](ACTION.md#dynamic-matrices-and-project-names) on the development build. |
+| Same slot and config across multiple matrices | [Match project names](ACTION.md#dynamic-matrices-and-project-names). |
 | One suite split with `--shard=1/4` through `4/4` | [Four expected slots](ACTION.md), regardless of how many jobs finished. |
 | Four shards per browser with separate Playwright commands | [One directory and check per browser](INTEGRATION.md#browser-families-that-share-a-config). |
 | Numbered jobs plus a separate setup ZIP | The numbered total and [required companion names](INTEGRATION.md#setup-and-other-unsharded-reports). |

@@ -28,7 +28,7 @@ Use a fresh copy of the report ZIPs if an earlier merge left extracted files beh
 
 ## Browser families that share a config
 
-If project names distinguish your matrices, [check those names directly](ACTION.md#dynamic-matrices-and-project-names) on the development build. A [real swap trial](evidence/CROSS-MATRIX-17.md) shows why checking the slot, run and config alone can miss a substitution.
+If project names distinguish your matrices, [check those names directly](ACTION.md#dynamic-matrices-and-project-names). A [real swap trial](evidence/CROSS-MATRIX-17.md) shows why checking the slot, run and config alone can miss a substitution.
 
 [Element Call and JupyterLab](evidence/ELEMENT-JUPYTERLAB.md) both record the same config and GitHub run for multiple families. Download each family into its own directory before flattening. Run discovery with the same project selection as its producers, omitting the shard argument. Use a distinct, fresh output path per family.
 

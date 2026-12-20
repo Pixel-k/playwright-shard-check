@@ -25,7 +25,7 @@ python scripts/compatibility.py
 
 The [compatibility probe](scripts/compatibility.py) exercises retries, attachments, failed and empty slots, discovery and an ambiguous repeat ID. The [layout replay](scripts/replay.py) fetches eight pinned workflow files and runs local Playwright tests with their shard counts. It never executes upstream workflow code. To run it, use `python scripts/replay.py`. See the [upstream contracts and negative controls](docs/evidence/INTEGRATION-REVIEW.md).
 
-When changing the reader, run `python scripts/benchmark.py` on a quiet machine. Compare medians from the same interpreter and hardware. Use [actionlint](https://github.com/rhysd/actionlint) on the workflows and `docs/examples/playwright.yml` after changing YAML. New documentation must be included in `scripts/release-files.txt` for its local links to resolve in an extracted release.
+When changing the reader, run `python scripts/benchmark.py` on a quiet machine. Compare medians from the same interpreter and hardware. Use [actionlint](https://github.com/rhysd/actionlint) on the workflows and both files in `docs/examples/*.yml` after changing YAML. New documentation must be included in `scripts/release-files.txt` for its local links to resolve in an extracted release.
 
 ## Release checklist
 
